@@ -42,7 +42,7 @@ async function ensureVariables() {
     for (const [n, s] of [['fast', 120], ['base', 220], ['slow', 360], ['spring', 480]]) mk(dims, 'motion/' + n, 'FLOAT', s, null);
     for (const [n, s] of [['display', 56], ['h1', 40], ['h2', 28], ['h3', 20], ['body', 15], ['caption', 13], ['small', 11]]) mk(dims, 'type/' + n, 'FLOAT', s, ['FONT_SIZE']);
     const state = figma.variables.createVariableCollection('System State');
-    mk(state, 'device', 'STRING', 'laptop', null); mk(state, 'darkMode', 'BOOLEAN', true, null); mk(state, 'accentName', 'STRING', 'blue', null);
+    mk(state, 'darkMode', 'BOOLEAN', true, null); mk(state, 'accentName', 'STRING', 'blue', null);
   }
   V = {}; for (const v of await figma.variables.getLocalVariablesAsync()) V[v.name] = v;
 }
@@ -111,7 +111,6 @@ const ICON_PATHS = {
   lock: '<rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
   shield: '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/>',
   user: '<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
-  laptop: '<path d="M20 16V7a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v9m16 0H4m16 0 1.28 2.55a1 1 0 0 1-.9 1.45H3.62a1 1 0 0 1-.9-1.45L4 16"/>',
   smartphone: '<rect width="14" height="20" x="5" y="2" rx="2"/><path d="M12 18h.01"/>',
   droplet: '<path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z"/>',
   monitor: '<rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/>',

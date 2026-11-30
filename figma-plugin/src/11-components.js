@@ -45,7 +45,7 @@ async function ensureComponents() {
   }
   if (!SETS['Wallpaper']) {
     const wps = [];
-    for (const dev of ['Laptop', 'Phone']) {
+    for (const dev of ['Phone']) {
       const W = dev === 'Laptop' ? 1440 : 390, Hh = dev === 'Laptop' ? 900 : 844;
       for (const [st, cfg] of Object.entries(WALL_STYLES)) {
         const c = figma.createComponent(); c.name = `Device=${dev}, Style=${st}`; c.resize(W, Hh); c.clipsContent = true;
@@ -66,9 +66,9 @@ async function ensureComponents() {
       }
     }
     const set = figma.combineAsVariants(wps, sec); set.name = 'Wallpaper';
-    set.description = 'Dynamic wallpapers: Aurora (default), Nebula, Ocean, Sunset, Alpine, Daylight. Laptop 1440×900, Phone 390×844.';
-    let li = 0, pi = 0; for (const c of set.children) { if (c.name.includes('Laptop')) { c.x = 40 + (li % 3) * 1480; c.y = 40 + Math.floor(li / 3) * 940; li++; } else { c.x = 40 + pi * 430; c.y = 1940; pi++; } }
-    set.resizeWithoutConstraints(3 * 1480 + 40, 1940 + 884); set.fills = [S('#14161C')]; set.cornerRadius = 32; place(set, 40, 420);
+    set.description = 'Dynamic phone wallpapers 390×844: Aurora (default), Nebula, Ocean, Sunset, Alpine, Daylight.';
+    let pi = 0; for (const c of set.children) { c.x = 40 + pi * 430; c.y = 40; pi++; }
+    set.resizeWithoutConstraints(6 * 430 + 40, 40 + 884); set.fills = [S('#14161C')]; set.cornerRadius = 32; place(set, 40, 420);
     refreshComponents();
   }
   let Y = 3320;
@@ -186,62 +186,6 @@ async function ensureChromeComponents(sec, toComp, setBox, place, lbl) {
     const c = toComp(f, 'FigmaOS Logo'); c.description = 'FigmaOS brand mark.'; place(c, 40, Y);
   }
   refreshComponents();
-  if (!SETS['Window Control']) {
-    const wcv = [];
-    for (const ctl of ['Minimize', 'Maximize', 'Close']) for (const st of ['Default', 'Hover']) {
-      const f = AL('H', { w: 30, h: 26, r: 8, align: 'CENTER', justify: 'CENTER' }); if (st === 'Hover') f.fills = [ctl === 'Close' ? S('#EF4444') : S('#FFFFFF', 0.12)];
-      f.appendChild(ctl === 'Minimize' ? svg('<svg width="14" height="14" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M5 12h14" fill="none" stroke="#D1D5DB" stroke-width="2" stroke-linecap="round"/></svg>', 'Icon') : ctl === 'Maximize' ? icon('maximize', 13, '#D1D5DB') : icon('x', 14, '#D1D5DB'));
-      const c = toComp(f, `Control=${ctl}, State=${st}`); sec.appendChild(c); wcv.push(c);
-    }
-    const wc = figma.combineAsVariants(wcv, sec); wc.name = 'Window Control'; setBox(wc); wc.layoutWrap = 'WRAP'; wc.resize(260, 100); wc.primaryAxisSizingMode = 'FIXED'; wc.counterAxisSizingMode = 'AUTO'; place(wc, 120, Y);
-  }
-  refreshComponents();
-  if (!SETS['Window Title Bar']) {
-    const tbv = [];
-    for (const st of ['Active', 'Inactive']) {
-      const f = AL('H', { gap: 10, p: [0, 8, 0, 16], w: 960, h: 44, align: 'CENTER', fill: 'dark/surface/1', fo: st === 'Active' ? 0.92 : 0.8 });
-      const ai = appIcon('Files', 20); ai.name = 'App Icon'; const t = await T('Files', 'Caption Medium', st === 'Active' ? 'dark/text/primary' : 'dark/text/tertiary', { name: 'Title' });
-      add(f, ai, t); SP(f); const ctr = AL('H', { gap: 2, name: 'Controls' });
-      for (const ctl of ['Minimize', 'Maximize', 'Close']) { const ci = inst('Window Control', { Control: ctl, State: 'Default' }); ci.name = ctl; ctr.appendChild(ci); }
-      f.appendChild(ctr); if (st === 'Inactive') ai.opacity = 0.5;
-      const c = toComp(f, `State=${st}`); sec.appendChild(c); tbv.push(c);
-    }
-    const tb = figma.combineAsVariants(tbv, sec); tb.name = 'Window Title Bar'; const tbk = tb.addComponentProperty('Title', 'TEXT', 'Files'); for (const c of tb.children) c.findOne((n) => n.type === 'TEXT').componentPropertyReferences = { characters: tbk };
-    setBox(tb, 'VERTICAL'); place(tb, 420, Y);
-  }
-  Y += 180;
-  refreshComponents();
-  if (!COMPS['Menu Bar']) {
-    const f = AL('H', { gap: 18, p: [0, 14], w: 1440, h: 34, align: 'CENTER', fill: '#0B0C10', fo: 0.42 }); f.effects = [BB(30)];
-    const logo = COMPS['FigmaOS Logo'].createInstance(); logo.rescale(0.6);
-    const an = await T('Finder', 'Body Strong', '#FFFFFF', { name: 'App Name', size: 13 });
-    add(f, logo, an); for (const m of ['File', 'Edit', 'View', 'Go', 'Window', 'Help']) f.appendChild(await T(m, 'Caption', '#FFFFFF', { op: 0.85 }));
-    SP(f); const tray = AL('H', { gap: 10, align: 'CENTER', name: 'System Tray' });
-    const mk = (name, kids) => { const b = AL('H', { gap: 6, p: [4, 6], r: 6, align: 'CENTER', name }); for (const k of kids) b.appendChild(k); return b; };
-    tray.appendChild(mk('Tray/Search', [icon('search', 15, '#FFFFFF')])); tray.appendChild(mk('Tray/Wi-Fi', [icon('wifi', 15, '#FFFFFF')])); tray.appendChild(mk('Tray/Volume', [icon('volume', 15, '#FFFFFF')]));
-    tray.appendChild(mk('Tray/Battery', [icon('battery', 17, '#FFFFFF'), await T('87%', 'Caption', '#FFFFFF')])); tray.appendChild(mk('Tray/Quick Settings', [icon('sliders', 15, '#FFFFFF')]));
-    tray.appendChild(mk('Tray/Notifications', [icon('bell', 15, '#FFFFFF')])); tray.appendChild(mk('Tray/Clock', [await T('Mon 30 Nov   9:41', 'Caption Medium', '#FFFFFF', { name: 'Clock' })]));
-    f.appendChild(tray);
-    const c = toComp(f, 'Menu Bar'); const ak = c.addComponentProperty('App Name', 'TEXT', 'Finder'); c.findOne((n) => n.name === 'App Name').componentPropertyReferences = { characters: ak }; place(c, 40, Y);
-  }
-  Y += 80;
-  refreshComponents();
-  if (!SETS['Dock Item']) {
-    const dv = [];
-    for (const st of ['Default', 'Active', 'Hover']) {
-      const f = AL('V', { gap: 4, p: [st === 'Hover' ? 0 : 6, 2, 4, 2], align: 'CENTER' });
-      if (st === 'Hover') { const tip = AL('H', { p: [4, 10], r: 8, fill: '#1B1E26', fo: 0.95, name: 'Tooltip' }); tip.appendChild(await T('Files', 'Small', '#FFFFFF', { name: 'Tooltip Label' })); f.appendChild(tip); }
-      const ai = appIcon('Files', st === 'Hover' ? 64 : 52); ai.name = 'App Icon'; f.appendChild(ai);
-      const dot = CIRC(5, '#FFFFFF', { fo: st === 'Active' ? 0.95 : 0, name: 'Running Indicator' }); f.appendChild(dot);
-      const c = toComp(f, `State=${st}`); sec.appendChild(c); dv.push(c);
-    }
-    const di = figma.combineAsVariants(dv, sec); di.name = 'Dock Item'; setBox(di); di.counterAxisAlignItems = 'MAX'; place(di, 40, Y);
-  }
-  refreshComponents();
-  if (!COMPS['Dock']) {
-    const f = buildDockFrame(['Files', 'Browser', 'Settings', 'Notes', 'Calendar', 'Music', 'Photos', 'Terminal', 'AI', 'App Store'], []);
-    const c = toComp(f, 'Dock'); c.description = 'Floating translucent dock with launcher + pinned apps.'; place(c, 520, Y);
-  }
   Y += 140;
   if (!SETS['Status Bar']) {
     const stv = [];
@@ -289,7 +233,7 @@ async function ensureChromeComponents(sec, toComp, setBox, place, lbl) {
   }
   if (!COMPS['Context Menu']) {
     const f = AL('V', { gap: 2, p: 6, w: 230, r: 14, fill: '#1B1E26', fo: 0.9, stroke: '#FFFFFF', so: 0.12 }); f.effects = [BB(30), SH(14, 40, 0.4)];
-    for (const it of [['Open', 'arrow-right', '↵'], ['Get Info', 'info', '⌘I'], ['Rename', 'edit', ''], ['Pin to Dock', 'pin', ''], null, ['Move to Trash', 'trash', '⌘⌫']]) {
+    for (const it of [['Open', 'arrow-right', '↵'], ['Get Info', 'info', '⌘I'], ['Rename', 'edit', ''], ['Add to Home Screen', 'pin', ''], null, ['Move to Trash', 'trash', '⌘⌫']]) {
       if (!it) { f.appendChild(DIV(218, '#FFFFFF', 0.1)); continue; }
       const r = AL('H', { gap: 10, p: [7, 10], r: 8, align: 'CENTER', name: 'Item/' + it[0] }); if (it[0] === 'Open') r.fills = [VF('accent/primary', 0.9)];
       const red = it[0] === 'Move to Trash'; add(r, icon(it[1], 15, red ? '#F87171' : '#E5E7EB'), await T(it[0], 'Caption Medium', red ? '#F87171' : '#FFFFFF')); SP(r); r.appendChild(await T(it[2] || ' ', 'Caption', '#FFFFFF', { op: 0.5 }));
@@ -303,11 +247,6 @@ async function ensureChromeComponents(sec, toComp, setBox, place, lbl) {
     const ct = figma.combineAsVariants(ctv, sec); ct.name = 'Control Tile'; const ctk = ct.addComponentProperty('Label', 'TEXT', 'Wi-Fi'); const cts = ct.addComponentProperty('Icon', 'INSTANCE_SWAP', IC['wifi'].id);
     for (const c of ct.children) { c.findOne((n) => n.type === 'TEXT').componentPropertyReferences = { characters: ctk }; c.findOne((n) => n.type === 'INSTANCE').componentPropertyReferences = { mainComponent: cts }; }
     setBox(ct, 'HORIZONTAL', '#1B1E26'); place(ct, 800, Y);
-  }
-  if (!SETS['Browser Tab']) {
-    const btv = [];
-    for (const act of [true, false]) { const f = AL('H', { gap: 8, p: [0, 10], w: 200, h: 34, r: 10, align: 'CENTER' }); if (act) f.fills = [S('#FFFFFF', 0.1)]; const t = await T('FigmaOS — Home', 'Caption Medium', act ? 'dark/text/primary' : 'dark/text/secondary', { name: 'Title' }); add(f, icon('globe', 14, act ? '#93C5FD' : '#A3A9B8'), t, icon('x', 12, '#6B7283')); fillW(t); const c = toComp(f, `Active=${act}`); sec.appendChild(c); btv.push(c); }
-    const bt = figma.combineAsVariants(btv, sec); bt.name = 'Browser Tab'; const btk = bt.addComponentProperty('Title', 'TEXT', 'FigmaOS — Home'); for (const c of bt.children) c.findOne((n) => n.type === 'TEXT').componentPropertyReferences = { characters: btk }; setBox(bt, 'VERTICAL', '#14161C'); place(bt, 1040, Y);
   }
   Y += 320;
   if (!SETS['Mobile App Header']) {
@@ -334,7 +273,7 @@ async function ensureChromeComponents(sec, toComp, setBox, place, lbl) {
   if (!COMPS['Widget']) {
     const f = AL('V', { gap: 8, p: 16, w: 170, h: 170, r: 24, fill: '#FFFFFF', fo: 0.12, stroke: '#FFFFFF', so: 0.16 }); f.effects = [BB(30)];
     f.appendChild(await T('Widget', 'Caption Medium', '#FFFFFF', { op: 0.7, name: 'Label' }));
-    const c = toComp(f, 'Widget'); c.description = 'Glass widget container (2×2 phone / desktop widget). Fill with content.'; place(c, 40, Y);
+    const c = toComp(f, 'Widget'); c.description = 'Glass widget container (2×2 home-screen widget). Fill with content.'; place(c, 40, Y);
   }
   if (!COMPS['Card']) {
     const f = AL('V', { gap: 8, p: 20, w: 300, r: 20, fill: 'dark/surface/1', stroke: '#FFFFFF', so: 0.08 }); f.effects = [SH(4, 16, 0.15)];
@@ -346,21 +285,6 @@ async function ensureChromeComponents(sec, toComp, setBox, place, lbl) {
     const f = AL('H', { w: 32, h: 32, r: 8, align: 'CENTER', justify: 'CENTER', fill: '#FFFFFF', fo: 0.06 }); f.appendChild(icon('chevron-left', 18, '#D1D5DB'));
     const c = toComp(f, 'Toolbar Button'); const k = c.addComponentProperty('Icon', 'INSTANCE_SWAP', IC['chevron-left'].id); c.findOne((n) => n.type === 'INSTANCE').componentPropertyReferences = { mainComponent: k }; place(c, 600, Y);
   }
-}
-
-// Dock frame (not a component) so each dock item stays individually clickable in prototypes.
-function buildDockFrame(appsD, active) {
-  const f = AL('H', { gap: 6, p: [8, 12, 6, 12], r: 26, align: 'MAX', fill: '#FFFFFF', fo: 0.12, stroke: '#FFFFFF', so: 0.18, name: 'Dock' }); f.effects = [BB(40), SH(20, 50, 0.35)];
-  const launcher = AL('V', { gap: 4, p: [6, 2, 4, 2], align: 'CENTER', name: 'Dock/Launcher' });
-  const lt = AL('H', { w: 52, h: 52, r: 14, align: 'CENTER', justify: 'CENTER', fill: '#FFFFFF', fo: 0.14, stroke: '#FFFFFF', so: 0.2, name: 'Launcher Tile' }); lt.appendChild(icon('grid', 26, '#FFFFFF'));
-  launcher.appendChild(lt); launcher.appendChild(CIRC(5, '#FFFFFF', { fo: 0, name: 'Running Indicator' })); f.appendChild(launcher);
-  const div = RECT(1, 44, '#FFFFFF', { fo: 0.2, name: 'Divider' }); f.appendChild(div); div.layoutAlign = 'CENTER';
-  for (const a of appsD) {
-    const i = inst('Dock Item', { State: active.includes(a) ? 'Active' : 'Default' }); i.name = 'Dock/' + a;
-    const ai = i.findOne((n) => n.type === 'INSTANCE' && n.name.startsWith('App Icon')); if (ai) ai.setProperties({ App: a });
-    f.appendChild(i);
-  }
-  return f;
 }
 
 // Repairs for the first MCP-built pass (empty spacers that hug to 100px, lost opacities).
@@ -378,5 +302,25 @@ async function repairComponents() {
   for (const b of PAGES[1].findAll((x) => x.name === 'Icon Badge')) fixOp(b, 0.18);
   const si = SETS['Sidebar Item']; if (si) fixOp(si.children.find((c) => c.name === 'Selected=true'), 0.18);
   const cm = COMPS['Context Menu']; if (cm) fixOp(cm.findOne((x) => x.name === 'Item/Open'), 0.9);
+  return n;
+}
+
+// FigmaOS is phone-only: remove the desktop OS pieces built in the first MCP pass.
+const LAPTOP_ONLY = ['Window Control', 'Window Title Bar', 'Menu Bar', 'Dock Item', 'Dock', 'Browser Tab'];
+function removeDesktopOS() {
+  let n = 0;
+  for (const c of PAGES[1].findAllWithCriteria({ types: ['COMPONENT_SET', 'COMPONENT'] })) {
+    if (c.removed) continue;
+    if (LAPTOP_ONLY.includes(c.name) && (c.type === 'COMPONENT_SET' || c.parent.type !== 'COMPONENT_SET')) { c.remove(); n++; }
+  }
+  const wp = PAGES[1].findAllWithCriteria({ types: ['COMPONENT_SET'] }).find((s) => s.name === 'Wallpaper');
+  if (wp) {
+    for (const v of wp.children.slice()) if (v.name.includes('Device=Laptop')) { v.remove(); n++; }
+    let pi = 0; for (const c of wp.children) { c.x = 40 + pi * 430; c.y = 40; pi++; }
+    wp.resizeWithoutConstraints(pi * 430 + 40, 40 + 884);
+  }
+  const ic = IC['laptop']; if (ic) { ic.remove(); delete IC['laptop']; n++; }
+  const dv = V['device']; if (dv) { dv.remove(); delete V['device']; n++; }
+  refreshComponents();
   return n;
 }
