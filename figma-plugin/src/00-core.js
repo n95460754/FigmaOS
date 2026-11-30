@@ -1,0 +1,249 @@
+// ============================================================================
+// FigmaOS Builder — Figma plugin that builds the complete FigmaOS project.
+// Generated from figma-plugin/src/*.js — run `npm run build` (or build.sh).
+// ============================================================================
+/* eslint-disable no-undef */
+
+const LOG = [];
+const ERR = [];
+const R = {};          // registry: screen name -> FrameNode
+const LINKS = [];      // pending prototype links
+const log = (m) => { LOG.push(m); try { figma.notify(m, { timeout: 1200 }); } catch (e) {} };
+
+// ---------- color & paint ----------
+const H = (h) => { h = h.replace('#', ''); if (h.length === 3) h = h.split('').map((c) => c + c).join('');
+  return { r: parseInt(h.slice(0, 2), 16) / 255, g: parseInt(h.slice(2, 4), 16) / 255, b: parseInt(h.slice(4, 6), 16) / 255 }; };
+const S = (h, o = 1) => ({ type: 'SOLID', color: H(h), opacity: o });
+const LG = (cols, dir = 'd', ops) => ({
+  type: 'GRADIENT_LINEAR',
+  gradientTransform: dir === 'h' ? [[1, 0, 0], [0, 1, 0]] : dir === 'v' ? [[0, 1, 0], [1, 0, 0]] : [[0.5, 0.5, 0], [-0.5, 0.5, 0.5]],
+  gradientStops: cols.map((c, i) => ({ position: i / (cols.length - 1), color: Object.assign(H(c), { a: ops ? ops[i] : 1 }) })),
+});
+const SH = (y, b, o, col) => ({ type: 'DROP_SHADOW', color: Object.assign(col ? H(col) : { r: 0, g: 0, b: 0 }, { a: o }), offset: { x: 0, y }, radius: b, spread: 0, visible: true, blendMode: 'NORMAL' });
+const BB = (r = 40) => ({ type: 'BACKGROUND_BLUR', radius: r, visible: true });
+const LB = (r = 40) => ({ type: 'LAYER_BLUR', radius: r, visible: true });
+
+// ---------- registries filled during setup ----------
+let V = {};   // variables by name
+let TS = {};  // text styles by short name
+let ES = {};  // effect styles by short name
+let IC = {};  // icon components by short name
+let SETS = {}; // component sets by name
+let COMPS = {}; // standalone components by name
+let PAGES = [];
+
+// Variable-bound paint that keeps opacity.
+const VF = (n, o = 1) => {
+  if (!V[n]) return S('#FF00FF', o);
+  const p = figma.variables.setBoundVariableForPaint(S('#000000', 1), 'color', V[n]);
+  return Object.assign({}, p, { opacity: o });
+};
+// Theme-aware color token: C('dark','text/primary')
+const C = (th, k) => `${th}/${k}`;
+const paint = (fill, o = 1) => (typeof fill === 'string' ? (fill.includes('/') ? VF(fill, o) : S(fill, o)) : fill);
+
+// ---------- text ----------
+const FONT_FALLBACK = {};
+async function loadFonts() {
+  const want = [['Inter', 'Regular'], ['Inter', 'Medium'], ['Inter', 'Semi Bold'], ['Inter', 'Bold'], ['Inter', 'Light'],
+    ['Geist', 'SemiBold'], ['Geist', 'Bold'], ['Geist', 'Regular'], ['Geist', 'Light'], ['JetBrains Mono', 'Regular'], ['JetBrains Mono', 'Bold']];
+  for (const [family, style] of want) {
+    try { await figma.loadFontAsync({ family, style }); }
+    catch (e) {
+      const fb = { family: 'Inter', style: style.includes('Bold') ? 'Bold' : style === 'SemiBold' ? 'Semi Bold' : style === 'Light' ? 'Light' : 'Regular' };
+      FONT_FALLBACK[family + '/' + style] = fb; await figma.loadFontAsync(fb);
+    }
+  }
+}
+const font = (family, style) => FONT_FALLBACK[family + '/' + style] || { family, style };
+
+async function T(txt, st = 'Body', col = '#FFFFFF', o = {}) {
+  const t = figma.createText();
+  if (TS[st]) await t.setTextStyleIdAsync(TS[st].id); else t.fontName = font('Inter', 'Regular');
+  t.characters = String(txt);
+  t.fills = [paint(col, o.op != null ? o.op : 1)];
+  if (o.size) t.fontSize = o.size;
+  if (o.font) t.fontName = font(o.font[0], o.font[1]);
+  if (o.ls != null) t.letterSpacing = { unit: 'PERCENT', value: o.ls };
+  if (o.lh) t.lineHeight = { unit: 'PIXELS', value: o.lh };
+  if (o.w) { t.resize(o.w, t.height); t.textAutoResize = 'HEIGHT'; }
+  if (o.align) t.textAlignHorizontal = o.align;
+  t.name = o.name || String(txt).slice(0, 32);
+  return t;
+}
+
+// ---------- layout ----------
+function AL(dir = 'H', o = {}) {
+  const f = figma.createAutoLayout(dir === 'V' ? 'VERTICAL' : 'HORIZONTAL');
+  f.fills = []; f.name = o.name || 'Group';
+  if (o.gap != null) f.itemSpacing = o.gap;
+  if (o.p != null) {
+    const q = Array.isArray(o.p) ? (o.p.length === 2 ? [o.p[0], o.p[1], o.p[0], o.p[1]] : o.p) : [o.p, o.p, o.p, o.p];
+    f.paddingTop = q[0]; f.paddingRight = q[1]; f.paddingBottom = q[2]; f.paddingLeft = q[3];
+  }
+  if (o.fill) f.fills = [paint(o.fill, o.fo != null ? o.fo : 1)];
+  if (o.r != null) f.cornerRadius = o.r;
+  if (o.stroke) { f.strokes = [paint(o.stroke, o.so != null ? o.so : 1)]; f.strokeWeight = o.sw || 1; f.strokeAlign = 'INSIDE'; }
+  if (o.align) f.counterAxisAlignItems = o.align;
+  if (o.justify) f.primaryAxisAlignItems = o.justify;
+  if (o.wrap) { f.layoutWrap = 'WRAP'; f.counterAxisSpacing = o.wrapGap != null ? o.wrapGap : (o.gap || 0); }
+  if (o.w || o.h) {
+    f.resize(o.w || Math.max(1, f.width), o.h || Math.max(1, f.height));
+    if (!o.w) f.layoutSizingHorizontal = 'HUG';
+    if (!o.h) f.layoutSizingVertical = 'HUG';
+  }
+  if (o.clip) f.clipsContent = true;
+  if (o.effects) f.effects = o.effects;
+  return f;
+}
+function F(name, w, h, o = {}) {
+  const f = figma.createFrame(); f.name = name; f.resize(w, h);
+  f.fills = o.fill ? [paint(o.fill, o.fo != null ? o.fo : 1)] : [];
+  if (o.r != null) f.cornerRadius = o.r;
+  f.clipsContent = o.clip !== false;
+  if (o.stroke) { f.strokes = [paint(o.stroke, o.so != null ? o.so : 1)]; f.strokeWeight = o.sw || 1; f.strokeAlign = 'INSIDE'; }
+  if (o.effects) f.effects = o.effects;
+  return f;
+}
+const add = (p, ...cs) => { for (const c of cs) if (c) p.appendChild(c); return p; };
+// put node into parent at absolute x,y (works for auto-layout parents too)
+function at(p, n, x, y) {
+  p.appendChild(n);
+  if (p.layoutMode && p.layoutMode !== 'NONE') n.layoutPositioning = 'ABSOLUTE';
+  n.x = x; n.y = y; return n;
+}
+// spacer that fills main axis of an auto-layout parent
+function SP(p) {
+  const s = figma.createFrame(); s.name = 'Spacer'; s.fills = []; s.resize(1, 1); p.appendChild(s);
+  if (p.layoutMode === 'HORIZONTAL') s.layoutSizingHorizontal = 'FILL'; else s.layoutSizingVertical = 'FILL';
+  return s;
+}
+const fillW = (n) => { n.layoutSizingHorizontal = 'FILL'; return n; };
+const fillH = (n) => { n.layoutSizingVertical = 'FILL'; return n; };
+function RECT(w, h, fill, o = {}) {
+  const r = figma.createRectangle(); r.resize(w, h); r.fills = fill ? [paint(fill, o.fo != null ? o.fo : 1)] : [];
+  if (o.r != null) r.cornerRadius = o.r; r.name = o.name || 'Rect';
+  if (o.stroke) { r.strokes = [paint(o.stroke, o.so != null ? o.so : 1)]; r.strokeWeight = o.sw || 1; }
+  return r;
+}
+function CIRC(d, fill, o = {}) {
+  const e = figma.createEllipse(); e.resize(d, d); e.fills = fill ? [paint(fill, o.fo != null ? o.fo : 1)] : [];
+  if (o.stroke) { e.strokes = [paint(o.stroke, o.so != null ? o.so : 1)]; e.strokeWeight = o.sw || 1; }
+  e.name = o.name || 'Circle'; return e;
+}
+function DIV(w, col = '#FFFFFF', o = 0.08, vertical = false) { const r = RECT(vertical ? 1 : w, vertical ? w : 1, col, { fo: o, name: 'Divider' }); return r; }
+function svg(markup, name = 'Vector') { const n = figma.createNodeFromSvg(markup); n.name = name; n.fills = []; return n; }
+
+// ---------- components ----------
+function icon(n, size = 20, col) {
+  const c = IC[n] || IC['info'];
+  const i = c.createInstance(); i.rescale(size / 24); i.name = 'icon/' + n;
+  if (col) for (const v of i.findAll((x) => x.type !== 'INSTANCE' && x.type !== 'GROUP' && 'strokes' in x)) if (v.strokes.length) v.strokes = [paint(col)];
+  return i;
+}
+function appIcon(app, size = 64) {
+  const set = SETS['App Icon'];
+  const v = set.children.find((c) => c.name === 'App=' + app) || set.children[0];
+  const i = v.createInstance(); if (size !== 64) i.rescale(size / 64); i.name = 'App Icon/' + app; return i;
+}
+// Instance of a component set by variant props + text props (matched by prefix)
+function inst(setName, variant = {}, props = {}) {
+  const set = SETS[setName];
+  if (!set) { const c = COMPS[setName]; if (!c) throw new Error('Missing component ' + setName); return setText(c.createInstance(), props); }
+  const want = Object.entries(variant).map(([k, v]) => `${k}=${v}`);
+  const comp = set.children.find((c) => want.every((w) => c.name.split(', ').includes(w))) || set.defaultVariant || set.children[0];
+  return setText(comp.createInstance(), props);
+}
+function setText(i, props) {
+  if (!props || !Object.keys(props).length) return i;
+  const defs = i.componentProperties; const upd = {};
+  for (const [k, v] of Object.entries(props)) {
+    const key = Object.keys(defs).find((d) => d.split('#')[0] === k);
+    if (key) upd[key] = v;
+  }
+  if (Object.keys(upd).length) i.setProperties(upd);
+  return i;
+}
+function wallpaper(device, style) { const i = inst('Wallpaper', { Device: device, Style: style }); i.name = 'Wallpaper'; i.locked = true; return i; }
+function button(label, variant = 'Primary', state = 'Default') { const b = inst('Button', { Variant: variant, State: state }, { Label: label }); b.name = 'Button/' + label; return b; }
+function toggle(on = true) { const t = inst('Toggle', { State: on ? 'On' : 'Off' }); t.name = 'Toggle'; return t; }
+
+// ---------- sections on canvas ----------
+const SECTIONS = [];
+function Section(name, o = {}) {
+  const s = figma.createSection(); s.name = name;
+  const cols = o.cols || 6; const gap = o.gap || 120; const pad = 120;
+  const st = { node: s, items: [], cols, gap, pad, x: 0, y: 0, rowH: 0, col: 0 };
+  st.add = (frame) => {
+    s.appendChild(frame);
+    if (st.col >= cols) { st.col = 0; st.x = 0; st.y += st.rowH + gap + 60; st.rowH = 0; }
+    frame.x = pad + st.x; frame.y = pad + 80 + st.y;
+    st.x += frame.width + gap; st.rowH = Math.max(st.rowH, frame.height); st.col++;
+    st.items.push(frame); return frame;
+  };
+  st.newRow = () => { if (st.col) { st.col = cols; } };
+  st.finish = async () => {
+    let maxX = 0, maxY = 0;
+    for (const f of st.items) { maxX = Math.max(maxX, f.x + f.width); maxY = Math.max(maxY, f.y + f.height); }
+    const t = await T(name, 'Display', '#FFFFFF', { size: 64, name: 'Section Title' }); s.appendChild(t); t.x = pad; t.y = 40;
+    s.resizeWithoutConstraints(Math.max(maxX + pad, 1600), maxY + pad);
+    s.fills = [S('#0E0F14')];
+  };
+  SECTIONS.push(st);
+  return st;
+}
+function stackSections(list, x0 = 0, y0 = 0, gap = 400) {
+  let y = y0; for (const st of list) { st.node.x = x0; st.node.y = y; y += st.node.height + gap; }
+}
+
+// ---------- prototype links ----------
+function inInstance(n) { let p = n.parent; while (p && p.type !== 'PAGE' && p.type !== 'SECTION') { if (p.type === 'INSTANCE') return true; p = p.parent; } return false; }
+function screenOf(n) { let p = n; while (p.parent && p.parent.type !== 'SECTION' && p.parent.type !== 'PAGE') p = p.parent; return p; }
+// link(node, destName | 'BACK', opts)
+function link(node, dest, o = {}) { if (node) LINKS.push({ node, dest, o }); }
+const TR = {
+  smart: { type: 'SMART_ANIMATE', easing: { type: 'EASE_OUT' }, duration: 0.35 },
+  spring: { type: 'SMART_ANIMATE', easing: { type: 'GENTLE' }, duration: 0.6 },
+  dissolve: { type: 'DISSOLVE', easing: { type: 'EASE_OUT' }, duration: 0.25 },
+  pushL: { type: 'PUSH', direction: 'LEFT', matchLayers: true, easing: { type: 'EASE_IN_AND_OUT' }, duration: 0.35 },
+  pushR: { type: 'PUSH', direction: 'RIGHT', matchLayers: true, easing: { type: 'EASE_IN_AND_OUT' }, duration: 0.35 },
+  up: { type: 'MOVE_IN', direction: 'TOP', matchLayers: false, easing: { type: 'EASE_OUT' }, duration: 0.35 },
+};
+async function applyLinks() {
+  const byTarget = new Map();
+  let ok = 0, miss = 0;
+  for (const l of LINKS) {
+    try {
+      let target = l.node;
+      if (inInstance(target) || target.type === 'TEXT' && inInstance(target)) {
+        const scr = screenOf(target); const bb = target.absoluteBoundingBox, sb = scr.absoluteBoundingBox;
+        const h = figma.createFrame(); h.name = 'Hotspot → ' + (l.dest === 'BACK' ? 'Back' : l.dest); h.fills = [];
+        h.resize(Math.max(8, bb.width), Math.max(8, bb.height)); scr.appendChild(h);
+        if (scr.layoutMode && scr.layoutMode !== 'NONE') h.layoutPositioning = 'ABSOLUTE';
+        h.x = bb.x - sb.x; h.y = bb.y - sb.y; target = h;
+      }
+      let action;
+      if (l.dest === 'BACK') action = { type: 'BACK' };
+      else {
+        const d = R[l.dest]; if (!d) { miss++; ERR.push('Missing link target: ' + l.dest); continue; }
+        action = { type: 'NODE', destinationId: d.id, navigation: 'NAVIGATE', transition: l.o.tr || TR.smart, resetScrollPosition: true };
+      }
+      const trig = l.o.trigger || { type: 'ON_CLICK' };
+      const list = byTarget.get(target) || [];
+      const acts = [];
+      if (l.o.setVar && V[l.o.setVar[0]]) acts.push({ type: 'SET_VARIABLE', variableId: V[l.o.setVar[0]].id, variableValue: { type: l.o.setVar[2] || 'STRING', resolvedType: l.o.setVar[2] || 'STRING', value: l.o.setVar[1] } });
+      acts.push(action);
+      list.push({ trigger: trig, actions: acts });
+      byTarget.set(target, list); ok++;
+    } catch (e) { ERR.push('link ' + l.dest + ': ' + e.message); }
+  }
+  for (const [t, reactions] of byTarget) {
+    try { await t.setReactionsAsync(reactions); } catch (e) { ERR.push('setReactions ' + t.name + ': ' + e.message); }
+  }
+  return { ok, miss };
+}
+
+async function step(name, fn) {
+  try { log('▸ ' + name); await fn(); }
+  catch (e) { ERR.push(name + ': ' + (e && e.message ? e.message : String(e))); }
+}
