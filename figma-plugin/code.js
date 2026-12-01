@@ -37,7 +37,7 @@ const APPS = [
   ['Photos', 'image', '#FDBA74', '#EC4899'], ['Terminal', 'terminal', '#334155', '#0B0C10'], ['AI', 'sparkles', '#A78BFA', '#06B6D4'],
   ['App Store', 'bag', '#60A5FA', '#7C3AED'], ['Calculator', 'calculator', '#FDBA74', '#EA580C'], ['Clock', 'clock', '#4B5563', '#111827'],
   ['Weather', 'weather', '#7DD3FC', '#2563EB'], ['Contacts', 'users', '#D4D4D8', '#52525B'], ['Messages', 'message', '#4ADE80', '#15803D'],
-  ['Camera', 'camera', '#6B7280', '#1F2937'],
+  ['Camera', 'camera', '#6B7280', '#1F2937'], ['Phone', 'phone', '#4ADE80', '#16A34A'],
 ];
 const ACCENTS = [['Blue', '#3B82F6'], ['Purple', '#8B5CF6'], ['Cyan', '#06B6D4'], ['Pink', '#EC4899'], ['Green', '#22C55E'], ['Orange', '#F97316']];
 
@@ -820,6 +820,20 @@ async function makeInteractive() {
   }
   return n;
 }
+
+// Adds App Icon variants that are in APPS but missing from the library (e.g. Phone).
+function ensureAppIcons() {
+  const set = SETS['App Icon']; if (!set) return 0; let n = 0;
+  for (const [name, ic, c1, c2] of APPS) {
+    if (set.children.find((c) => c.name === 'App=' + name)) continue;
+    const c = figma.createComponent(); c.name = 'App=' + name; c.resize(64, 64); c.cornerRadius = 16; c.cornerSmoothing = 0.6; c.clipsContent = true;
+    c.fills = [LG([c1, c2])]; c.strokes = [S('#FFFFFF', 0.16)]; c.strokeWeight = 1; c.strokeAlign = 'INSIDE';
+    const hl = RECT(64, 32, null, { name: 'Highlight' }); hl.fills = [LG(['#FFFFFF', '#FFFFFF'], 'v', [0.28, 0])]; c.appendChild(hl);
+    const i = icon(ic, 32, '#FFFFFF'); c.appendChild(i); i.x = 16; i.y = 16; i.name = 'Glyph';
+    c.effects = [SH(4, 10, 0.25)]; set.appendChild(c); n++;
+  }
+  return n;
+}
 // ============================================================================
 // Screen scaffolds (phone-only FigmaOS).
 // ============================================================================
@@ -1004,21 +1018,53 @@ async function buildStart() {
   return f;
 }
 
-async function buildBoot() {
-  const f = F('Boot', 390, 844, { fill: '#000000' }); reg(f);
-  const glow = CIRC(320, '#3B82F6', { fo: 0.35, name: 'Glow' }); glow.effects = [LB(90)]; at(f, glow, 35, 240);
-  const glow2 = CIRC(220, '#EC4899', { fo: 0.25, name: 'Glow 2' }); glow2.effects = [LB(80)]; at(f, glow2, 120, 330);
-  const col = AL('V', { gap: 18, w: 390, align: 'CENTER', name: 'Boot Mark' });
-  const lg = COMPS['FigmaOS Logo'].createInstance(); lg.rescale(3.6); col.appendChild(lg);
-  col.appendChild(await T('FigmaOS', 'Display', '#FFFFFF', { size: 40, ls: -2 }));
-  at(f, col, 0, 330);
-  const c = 18, r = 14, circ = 2 * Math.PI * r;
-  const ring = svg(`<svg width="36" height="36" viewBox="0 0 36 36" xmlns="http://www.w3.org/2000/svg"><circle cx="${c}" cy="${c}" r="${r}" fill="none" stroke="#FFFFFF" stroke-opacity="0.15" stroke-width="3"/><circle cx="${c}" cy="${c}" r="${r}" fill="none" stroke="#93C5FD" stroke-width="3" stroke-linecap="round" stroke-dasharray="${(circ * 0.72).toFixed(1)} ${circ.toFixed(1)}" transform="rotate(-90 ${c} ${c})"/></svg>`, 'Loading Ring');
-  at(f, ring, 177, 640);
-  at(f, await T('1.0 “Aurora”', 'Caption', '#FFFFFF', { op: 0.5, w: 390, align: 'CENTER' }), 0, 790);
-  link(f, 'Welcome', { trigger: { type: 'AFTER_TIMEOUT', timeout: 1.8 }, tr: TR.dissolve });
-  link(f, 'Welcome', { tr: TR.dissolve });
+// Cinematic boot: 5 frames chained with AFTER_TIMEOUT + Smart Animate. Same layer
+// names in every frame (Glow, Glow 2, Logo, Wordmark, Progress) so Figma tweens them.
+const BOOT = [
+  { logo: 0.4, lo: 0, glow: 0, word: 0, bar: 0, t: 0.5 },
+  { logo: 1, lo: 1, glow: 0.25, word: 0, bar: 0, t: 0.7 },
+  { logo: 1.15, lo: 1, glow: 0.45, word: 1, bar: 0.25, t: 0.7 },
+  { logo: 1.15, lo: 1, glow: 0.55, word: 1, bar: 0.7, t: 0.6 },
+  { logo: 1.15, lo: 1, glow: 0.65, word: 1, bar: 1, t: 0.6 },
+];
+async function buildBoot(i = 0) {
+  const k = BOOT[i]; const name = i === 0 ? 'Boot' : 'Boot — ' + (i + 1);
+  const f = F(name, 390, 844, { fill: '#000000' }); reg(f);
+  const glow = CIRC(340, '#3B82F6', { fo: k.glow, name: 'Glow' }); glow.effects = [LB(100)]; at(f, glow, 25, 230);
+  const glow2 = CIRC(230, '#EC4899', { fo: k.glow * 0.6, name: 'Glow 2' }); glow2.effects = [LB(90)]; at(f, glow2, 130, 330);
+  const horizon = RECT(390, 220, null, { name: 'Horizon' }); horizon.fills = [LG(['#000000', '#1D4ED8'], 'v', [0, k.glow * 0.9])]; at(f, horizon, 0, 624);
+  const lg = COMPS['FigmaOS Logo'].createInstance(); lg.name = 'Logo'; const sc = 3.4 * k.logo; lg.rescale(sc); lg.opacity = k.lo; at(f, lg, 195 - 16 * sc, 360 - 16 * sc);
+  const wm = await T('FigmaOS', 'Display', '#FFFFFF', { size: 40, ls: -2, name: 'Wordmark', w: 390, align: 'CENTER' }); wm.opacity = k.word; at(f, wm, 0, 440 + (1 - k.word) * 16);
+  const bar = F('Progress', 140, 4, { r: 2, fill: '#FFFFFF', fo: k.bar ? 0.15 : 0 }); const fill = RECT(Math.max(1, 140 * k.bar), 4, '#93C5FD', { r: 2, name: 'Fill' }); bar.appendChild(fill); at(f, bar, 125, 680);
+  const ver = await T('1.0 “Aurora”', 'Caption', '#FFFFFF', { op: 0.5, w: 390, align: 'CENTER', name: 'Version' }); ver.opacity = k.word; at(f, ver, 0, 790);
+  const next = i < BOOT.length - 1 ? 'Boot — ' + (i + 2) : 'Welcome';
+  link(f, next, { trigger: { type: 'AFTER_TIMEOUT', timeout: k.t }, tr: i < BOOT.length - 1 ? { type: 'SMART_ANIMATE', easing: { type: 'EASE_IN_AND_OUT' }, duration: k.t } : TR.dissolve });
+  if (i === BOOT.length - 1) link(f, 'Welcome', { tr: TR.dissolve });
   return f;
+}
+async function buildBootAll() { const out = []; for (let i = 0; i < BOOT.length; i++) out.push(await buildBoot(i)); return out; }
+
+// "Getting ready" — checklist that completes itself, then Finish.
+const PREP = [['palette', 'Applying your theme'], ['grid', 'Installing 16 apps'], ['refresh', 'Syncing with FigmaCloud'], ['shield', 'Securing your phone']];
+async function buildPreparing(i) {
+  const name = SETUP('Preparing ' + (i + 1));
+  const s = await setupShell(name, 5, 'Getting things ready', 'This only takes a moment.', { gap: 12 });
+  const list = AL('V', { gap: 10, w: 346, name: 'Checklist' });
+  for (let j = 0; j < PREP.length; j++) {
+    const done_ = j < i + 1, active = j === i + 1;
+    const r = AL('H', { gap: 12, p: [12, 14], r: 16, align: 'CENTER', fill: '#FFFFFF', fo: active ? 0.12 : 0.05, name: 'Task/' + PREP[j][1] });
+    const st = AL('H', { w: 26, h: 26, r: 999, align: 'CENTER', justify: 'CENTER', fill: done_ ? '#22C55E' : '#FFFFFF', fo: done_ ? 1 : 0.1, name: 'Status' });
+    st.appendChild(icon(done_ ? 'check' : PREP[j][0], 14, '#FFFFFF'));
+    const t = await T(PREP[j][1], 'Body', '#FFFFFF', { op: done_ || active ? 1 : 0.5 }); add(r, st, t); fillW(t);
+    if (active) r.appendChild(await T('…', 'Body Strong', '#93C5FD'));
+    list.appendChild(r); fillW(r);
+  }
+  s.content.appendChild(list);
+  const pb = progress(346, (i + 1) / PREP.length, '#22C55E', 6); pb.name = 'Overall'; s.content.appendChild(pb);
+  s.actions.appendChild(await T(Math.round(((i + 1) / PREP.length) * 100) + '%', 'Caption Medium', '#FFFFFF', { op: 0.6, w: 346, align: 'CENTER' }));
+  const next = i < PREP.length - 1 ? SETUP('Preparing ' + (i + 2)) : SETUP('Finish');
+  link(s.f, next, { trigger: { type: 'AFTER_TIMEOUT', timeout: 0.9 }, tr: { type: 'SMART_ANIMATE', easing: { type: 'EASE_OUT' }, duration: 0.3 } });
+  return s.f;
 }
 
 async function buildWelcome() {
@@ -1096,7 +1142,8 @@ async function buildSetup() {
     for (const [st, l, v] of [['Focused', 'Full name', 'Alex Morgan'], ['Default', 'FigmaOS ID', 'alex.morgan@figmaos.id']]) { const n = inst('Input Field', { State: st }, { Label: l, Value: v }); s.content.appendChild(n); n.resize(346, n.height); }
     const syn = AL('H', { gap: 12, p: [12, 14], w: 346, r: 14, fill: '#FFFFFF', fo: 0.05, align: 'CENTER', name: 'Backup Option' }); const st = await T('Back up to FigmaCloud', 'Body', '#FFFFFF'); add(syn, icon('refresh', 18, '#93C5FD'), st, toggle(true)); fillW(st);
     s.content.appendChild(syn);
-    await s.finish(SETUP('Wallpaper'), SETUP('Finish')); out.push(s.f); }
+    await s.finish(SETUP('Wallpaper'), SETUP('Preparing 1')); out.push(s.f); }
+  for (let i = 0; i < PREP.length; i++) out.push(await buildPreparing(i));
   { const s = await setupShell(SETUP('Finish'), 5, 'You’re all set, Alex', 'FigmaOS is ready. Everything you personalized is saved to your profile.', { gap: 20 });
     const ok = AL('H', { w: 112, h: 112, r: 999, align: 'CENTER', justify: 'CENTER', fill: LG(['#3B82F6', '#8B5CF6']), name: 'Success' }); ok.effects = [SH(0, 60, 0.6, '#3B82F6')]; ok.appendChild(icon('check', 56, '#FFFFFF'));
     s.content.appendChild(ok);
@@ -1109,9 +1156,9 @@ async function buildSetup() {
 // ============================================================================
 // 06 Phone Home Screen · 08 Control Center — system UI of FigmaOS (phone)
 // ============================================================================
-const HOME_APPS = ['Files', 'Notes', 'Calendar', 'Photos', 'App Store', 'AI', 'Weather', 'Clock', 'Settings', 'Contacts', 'Terminal', 'Calculator'];
+const HOME_APPS = ['Files', 'Notes', 'Calendar', 'Photos', 'Music', 'App Store', 'AI', 'Weather', 'Clock', 'Settings', 'Contacts', 'Terminal', 'Calculator'];
 const FOLDER_APPS = ['Calculator', 'Terminal', 'Contacts'];
-const PHONE_DOCK = ['Messages', 'Browser', 'Camera', 'Music'];
+const PHONE_DOCK = ['Phone', 'Messages', 'Browser', 'Camera'];
 
 // ---------- shared phone UI helpers ----------
 function searchField(ph, w = 350) { const s = inst('Search Bar', { State: 'Default' }, { Placeholder: ph }); s.resize(w, 40); const k = s.findOne((n) => n.name === 'Shortcut'); if (k) k.visible = false; s.name = 'Search'; return s; }
@@ -1908,7 +1955,7 @@ async function appContactDetail() {
   const col = AL('V', { gap: 14, p: [0, 20], w: 390, align: 'CENTER', name: 'Contact' });
   add(col, avatar('NK', 110, PAL[1]), await T('Noah Kim', 'Heading 1', 'dark/text/primary', { size: 30 }), await T('Robotics club · PPMG Vratsa', 'Caption', 'dark/text/secondary'));
   const acts = AL('H', { gap: 10, name: 'Actions' });
-  for (const [ic, l, to] of [['message', 'message', 'Phone/Messages — Chat'], ['phone', 'call'], ['video', 'video'], ['mail', 'mail']]) { const a = AL('V', { gap: 4, p: [10, 0], w: 80, r: 14, fill: 'dark/surface/1', align: 'CENTER', name: 'Action/' + l }); add(a, icon(ic, 20, '#60A5FA'), await T(l, 'Small', 'accent/primary')); acts.appendChild(a); if (to) link(a, to, { tr: TR.pushL }); }
+  for (const [ic, l, to] of [['message', 'message', 'Phone/Messages — Chat'], ['phone', 'call', 'Phone/Phone — Call'], ['video', 'video'], ['mail', 'mail']]) { const a = AL('V', { gap: 4, p: [10, 0], w: 80, r: 14, fill: 'dark/surface/1', align: 'CENTER', name: 'Action/' + l }); add(a, icon(ic, 20, '#60A5FA'), await T(l, 'Small', 'accent/primary')); acts.appendChild(a); if (to) link(a, to, { tr: TR.pushL }); }
   col.appendChild(acts);
   for (const rows of [[['mobile', '+359 88 123 4567'], ['home', '+359 92 61 23 45']], [['email', 'noah.kim@figmaos.id'], ['birthday', '14 March 2015']], [['address', 'ul. Botev 12, Vratsa 3000']]]) {
     const g = AL('V', { gap: 0, r: 16, fill: 'dark/surface/1', name: 'Info' });
@@ -1970,6 +2017,43 @@ async function appCamera() {
   const sh = F('Shutter', 78, 78, { r: 999, stroke: '#FFFFFF', sw: 4 }); const inner = CIRC(64, '#FFFFFF', { name: 'Shutter Button' }); sh.appendChild(inner); inner.x = 7; inner.y = 7; at(f, sh, 156, 726);
   const flip = await bigButton('refresh', { size: 52, fo: 0.15, blur: false, name: 'Flip Camera' }); at(f, flip, 304, 738);
   await phoneDone(f, { pulls: false }); return f;
+}
+
+async function dialKey(n, sub) {
+  const k = AL('V', { w: 78, h: 78, r: 999, align: 'CENTER', justify: 'CENTER', fill: '#FFFFFF', fo: 0.1, name: 'Key/' + n });
+  k.appendChild(await T(n, 'Heading 1', '#FFFFFF', { size: 32, lh: 36, font: ['Geist', 'Regular'] })); if (sub) k.appendChild(await T(sub, 'Small', '#FFFFFF', { op: 0.7, size: 9 })); return k;
+}
+async function appPhone() {
+  const f = await phone('Phone/Phone', { bg: '#000000' });
+  const back = icon('chevron-left', 24, '#60A5FA'); at(f, back, 14, 58); link(back, 'Phone/Home');
+  const num = AL('V', { gap: 4, w: 390, align: 'CENTER', name: 'Number' });
+  add(num, await T('+359 88 123 4567', 'Display', '#FFFFFF', { size: 34, font: ['Geist', 'Regular'] }), await T('Noah Kim · mobile', 'Caption Medium', 'accent/primary'));
+  at(f, num, 0, 150);
+  const pad = AL('V', { gap: 16, w: 290, name: 'Dial Pad' });
+  for (const row of [[['1', ''], ['2', 'ABC'], ['3', 'DEF']], [['4', 'GHI'], ['5', 'JKL'], ['6', 'MNO']], [['7', 'PQRS'], ['8', 'TUV'], ['9', 'WXYZ']], [['*', ''], ['0', '+'], ['#', '']]]) {
+    const r = AL('H', { gap: 28, name: 'Row' }); for (const [n, sub] of row) r.appendChild(await dialKey(n, sub)); pad.appendChild(r);
+  }
+  at(f, pad, 50, 250);
+  const call = AL('H', { w: 78, h: 78, r: 999, align: 'CENTER', justify: 'CENTER', fill: '#22C55E', name: 'Call' }); call.appendChild(icon('phone', 32, '#FFFFFF')); at(f, call, 156, 640);
+  link(call, 'Phone/Phone — Call', { tr: TR.spring });
+  await tabBar(f, [['Favorites', 'star'], ['Recents', 'clock'], ['Contacts', 'users', 'Phone/Contacts'], ['Keypad', 'grid']], 'Keypad');
+  await phoneDone(f); return f;
+}
+async function appCall() {
+  const f = await phone('Phone/Phone — Call', { bg: LG(['#0B1F4B', '#05060A'], 'v') });
+  const g = CIRC(300, '#3B82F6', { fo: 0.3, name: 'Glow' }); g.effects = [LB(100)]; at(f, g, 45, 90);
+  const who = AL('V', { gap: 8, w: 390, align: 'CENTER', name: 'Caller' });
+  add(who, avatar('NK', 120, PAL[1]), await T('Noah Kim', 'Heading 1', '#FFFFFF', { size: 32 }), await T('00:42', 'Body Medium', '#FFFFFF', { op: 0.7 }));
+  at(f, who, 0, 130);
+  const grid = AL('H', { gap: 26, wrap: true, wrapGap: 26, w: 300, name: 'Call Controls' });
+  for (const [ic, l, on] of [['mic', 'mute', false], ['grid', 'keypad', false], ['volume', 'speaker', true], ['plus', 'add call', false], ['video', 'FaceTime', false], ['users', 'contacts', false]]) {
+    const c = AL('V', { gap: 6, w: 82, align: 'CENTER', name: 'Control/' + l }); c.appendChild(await bigButton(ic, { size: 72, fill: on ? '#FFFFFF' : '#FFFFFF', fo: on ? 0.9 : 0.15, col: on ? '#0B1F4B' : '#FFFFFF', name: 'Button' }));
+    c.appendChild(await T(l, 'Caption', '#FFFFFF', { op: 0.85 })); grid.appendChild(c);
+  }
+  at(f, grid, 45, 420);
+  const end = AL('H', { w: 78, h: 78, r: 999, align: 'CENTER', justify: 'CENTER', fill: '#EF4444', name: 'End Call' }); const ic = icon('phone', 32, '#FFFFFF'); ic.rotation = 135; end.appendChild(ic); at(f, end, 156, 700);
+  link(end, 'BACK');
+  await phoneDone(f); return f;
 }
 // ============================================================================
 // 09 Settings & Personalization (phone)
@@ -2221,6 +2305,7 @@ async function main() {
   refreshComponents();
   await step('Phone dialog copy', retargetDialog);
   await step('Tidy library', async () => { tidyLibrary(); });
+  await step('App icons', async () => { ensureAppIcons(); });
   await step('Interactive components', async () => { await makeInteractive(); });
   await step('Design system board', buildDesignSystemBoard);
 
@@ -2234,7 +2319,7 @@ async function main() {
   const sApps = Section('07 — Phone Applications', { cols: 8 });
   const sSet = Section('09 — Settings & Personalization', { cols: 7 });
 
-  await step('Onboarding', async () => { sOnb.add(await buildStart()); sOnb.add(await buildBoot()); sOnb.add(await buildWelcome()); for (const f of await buildSetup()) sOnb.add(f); });
+  await step('Onboarding', async () => { sOnb.add(await buildStart()); for (const f of await buildBootAll()) sOnb.add(f); sOnb.add(await buildWelcome()); for (const f of await buildSetup()) sOnb.add(f); });
   await step('Lock & Home', async () => { sHome.add(await buildLock()); sHome.add(await buildLock(true)); sHome.add(await buildHome()); sHome.add(await buildFolder()); sHome.add(await buildSearch()); sHome.add(await buildHome('Phone/Home — Light', { th: 'light' })); });
   await step('Control Center', async () => { sCC.add(await buildControlCenter()); sCC.add(await buildNotifications()); });
   const apps = [
@@ -2244,7 +2329,7 @@ async function main() {
     ['Notes', appNotes], ['Notes Editor', appNotesEditor], ['Music', appMusic], ['Now Playing', appNowPlaying],
     ['Photos', appPhotos], ['Photo Preview', appPhotoPreview], ['App Store', appStore], ['App Details', appStoreDetails],
     ['AI', appAI], ['AI History', appAIHistory], ['Clock', appClock], ['Clock Timer', appClockTimer], ['Weather', appWeather],
-    ['Contacts', appContacts], ['Contact Detail', appContactDetail], ['Messages', appMessages], ['Chat', appChat], ['Camera', appCamera],
+    ['Contacts', appContacts], ['Contact Detail', appContactDetail], ['Messages', appMessages], ['Chat', appChat], ['Camera', appCamera], ['Phone', appPhone], ['Call', appCall],
   ];
   for (const [n, fn] of apps) await step('App: ' + n, async () => { sApps.add(await fn()); });
   await step('Settings', async () => { for (const f of await buildSettings()) sSet.add(f); });

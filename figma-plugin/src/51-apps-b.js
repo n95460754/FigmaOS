@@ -176,7 +176,7 @@ async function appContactDetail() {
   const col = AL('V', { gap: 14, p: [0, 20], w: 390, align: 'CENTER', name: 'Contact' });
   add(col, avatar('NK', 110, PAL[1]), await T('Noah Kim', 'Heading 1', 'dark/text/primary', { size: 30 }), await T('Robotics club · PPMG Vratsa', 'Caption', 'dark/text/secondary'));
   const acts = AL('H', { gap: 10, name: 'Actions' });
-  for (const [ic, l, to] of [['message', 'message', 'Phone/Messages — Chat'], ['phone', 'call'], ['video', 'video'], ['mail', 'mail']]) { const a = AL('V', { gap: 4, p: [10, 0], w: 80, r: 14, fill: 'dark/surface/1', align: 'CENTER', name: 'Action/' + l }); add(a, icon(ic, 20, '#60A5FA'), await T(l, 'Small', 'accent/primary')); acts.appendChild(a); if (to) link(a, to, { tr: TR.pushL }); }
+  for (const [ic, l, to] of [['message', 'message', 'Phone/Messages — Chat'], ['phone', 'call', 'Phone/Phone — Call'], ['video', 'video'], ['mail', 'mail']]) { const a = AL('V', { gap: 4, p: [10, 0], w: 80, r: 14, fill: 'dark/surface/1', align: 'CENTER', name: 'Action/' + l }); add(a, icon(ic, 20, '#60A5FA'), await T(l, 'Small', 'accent/primary')); acts.appendChild(a); if (to) link(a, to, { tr: TR.pushL }); }
   col.appendChild(acts);
   for (const rows of [[['mobile', '+359 88 123 4567'], ['home', '+359 92 61 23 45']], [['email', 'noah.kim@figmaos.id'], ['birthday', '14 March 2015']], [['address', 'ul. Botev 12, Vratsa 3000']]]) {
     const g = AL('V', { gap: 0, r: 16, fill: 'dark/surface/1', name: 'Info' });
@@ -238,4 +238,41 @@ async function appCamera() {
   const sh = F('Shutter', 78, 78, { r: 999, stroke: '#FFFFFF', sw: 4 }); const inner = CIRC(64, '#FFFFFF', { name: 'Shutter Button' }); sh.appendChild(inner); inner.x = 7; inner.y = 7; at(f, sh, 156, 726);
   const flip = await bigButton('refresh', { size: 52, fo: 0.15, blur: false, name: 'Flip Camera' }); at(f, flip, 304, 738);
   await phoneDone(f, { pulls: false }); return f;
+}
+
+async function dialKey(n, sub) {
+  const k = AL('V', { w: 78, h: 78, r: 999, align: 'CENTER', justify: 'CENTER', fill: '#FFFFFF', fo: 0.1, name: 'Key/' + n });
+  k.appendChild(await T(n, 'Heading 1', '#FFFFFF', { size: 32, lh: 36, font: ['Geist', 'Regular'] })); if (sub) k.appendChild(await T(sub, 'Small', '#FFFFFF', { op: 0.7, size: 9 })); return k;
+}
+async function appPhone() {
+  const f = await phone('Phone/Phone', { bg: '#000000' });
+  const back = icon('chevron-left', 24, '#60A5FA'); at(f, back, 14, 58); link(back, 'Phone/Home');
+  const num = AL('V', { gap: 4, w: 390, align: 'CENTER', name: 'Number' });
+  add(num, await T('+359 88 123 4567', 'Display', '#FFFFFF', { size: 34, font: ['Geist', 'Regular'] }), await T('Noah Kim · mobile', 'Caption Medium', 'accent/primary'));
+  at(f, num, 0, 150);
+  const pad = AL('V', { gap: 16, w: 290, name: 'Dial Pad' });
+  for (const row of [[['1', ''], ['2', 'ABC'], ['3', 'DEF']], [['4', 'GHI'], ['5', 'JKL'], ['6', 'MNO']], [['7', 'PQRS'], ['8', 'TUV'], ['9', 'WXYZ']], [['*', ''], ['0', '+'], ['#', '']]]) {
+    const r = AL('H', { gap: 28, name: 'Row' }); for (const [n, sub] of row) r.appendChild(await dialKey(n, sub)); pad.appendChild(r);
+  }
+  at(f, pad, 50, 250);
+  const call = AL('H', { w: 78, h: 78, r: 999, align: 'CENTER', justify: 'CENTER', fill: '#22C55E', name: 'Call' }); call.appendChild(icon('phone', 32, '#FFFFFF')); at(f, call, 156, 640);
+  link(call, 'Phone/Phone — Call', { tr: TR.spring });
+  await tabBar(f, [['Favorites', 'star'], ['Recents', 'clock'], ['Contacts', 'users', 'Phone/Contacts'], ['Keypad', 'grid']], 'Keypad');
+  await phoneDone(f); return f;
+}
+async function appCall() {
+  const f = await phone('Phone/Phone — Call', { bg: LG(['#0B1F4B', '#05060A'], 'v') });
+  const g = CIRC(300, '#3B82F6', { fo: 0.3, name: 'Glow' }); g.effects = [LB(100)]; at(f, g, 45, 90);
+  const who = AL('V', { gap: 8, w: 390, align: 'CENTER', name: 'Caller' });
+  add(who, avatar('NK', 120, PAL[1]), await T('Noah Kim', 'Heading 1', '#FFFFFF', { size: 32 }), await T('00:42', 'Body Medium', '#FFFFFF', { op: 0.7 }));
+  at(f, who, 0, 130);
+  const grid = AL('H', { gap: 26, wrap: true, wrapGap: 26, w: 300, name: 'Call Controls' });
+  for (const [ic, l, on] of [['mic', 'mute', false], ['grid', 'keypad', false], ['volume', 'speaker', true], ['plus', 'add call', false], ['video', 'FaceTime', false], ['users', 'contacts', false]]) {
+    const c = AL('V', { gap: 6, w: 82, align: 'CENTER', name: 'Control/' + l }); c.appendChild(await bigButton(ic, { size: 72, fill: on ? '#FFFFFF' : '#FFFFFF', fo: on ? 0.9 : 0.15, col: on ? '#0B1F4B' : '#FFFFFF', name: 'Button' }));
+    c.appendChild(await T(l, 'Caption', '#FFFFFF', { op: 0.85 })); grid.appendChild(c);
+  }
+  at(f, grid, 45, 420);
+  const end = AL('H', { w: 78, h: 78, r: 999, align: 'CENTER', justify: 'CENTER', fill: '#EF4444', name: 'End Call' }); const ic = icon('phone', 32, '#FFFFFF'); ic.rotation = 135; end.appendChild(ic); at(f, end, 156, 700);
+  link(end, 'BACK');
+  await phoneDone(f); return f;
 }

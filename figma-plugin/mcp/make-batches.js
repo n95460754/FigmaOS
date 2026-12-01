@@ -18,6 +18,7 @@ const BATCHES = [
     refreshComponents();
     await step('Phone dialog copy', retargetDialog);
     await step('Tidy library', async () => { tidyLibrary(); });
+    await step('App icons', async () => { ensureAppIcons(); });
     await step('Interactive components', async () => { await makeInteractive(); });
     await step('Design system board', buildDesignSystemBoard);
     await step('Animations · Flows · Responsive', buildDocsPage3);
@@ -25,7 +26,7 @@ const BATCHES = [
   ['onboarding', ['40-phone-system.js', '30-onboarding.js'], `
     await rtInit(0); const sec = getSection('01 — Welcome & Onboarding', 8);
     await step('Start', async () => { sec.add(await buildStart()); });
-    await step('Boot', async () => { sec.add(await buildBoot()); });
+    await step('Boot', async () => { for (const f of await buildBootAll()) sec.add(f); });
     await step('Welcome', async () => { sec.add(await buildWelcome()); });
     await step('Setup', async () => { for (const f of await buildSetup()) sec.add(f); });
     await sec.finish(); return done({ links: await savePending() });`],
@@ -40,7 +41,7 @@ const BATCHES = [
   ['apps-1', ['40-phone-system.js', '50-apps-a.js'], appsMain([['Files', 'appFiles'], ['Browser', 'appBrowser'], ['Browser Tabs', 'appBrowserTabs'], ['Browser Library', 'appBrowserLibrary'], ['Terminal', 'appTerminal'], ['Calculator', '() => appCalculator(false)'], ['Calculator Scientific', '() => appCalculator(true)']])],
   ['apps-2', ['40-phone-system.js', '50-apps-a.js'], appsMain([['Calendar', 'appCalendar'], ['Calendar Day', 'appCalendarDay'], ['Calendar Week', 'appCalendarWeek'], ['New Event', 'appCalendarNew'], ['Notes', 'appNotes'], ['Notes Editor', 'appNotesEditor'], ['Music', 'appMusic'], ['Now Playing', 'appNowPlaying'], ['Photos', 'appPhotos'], ['Photo Preview', 'appPhotoPreview']])],
   ['apps-3', ['40-phone-system.js', '51-apps-b.js'], appsMain([['App Store', 'appStore'], ['App Details', 'appStoreDetails'], ['AI', 'appAI'], ['AI History', 'appAIHistory'], ['Clock', 'appClock'], ['Clock Timer', 'appClockTimer']])],
-  ['apps-4', ['40-phone-system.js', '51-apps-b.js'], appsMain([['Weather', 'appWeather'], ['Contacts', 'appContacts'], ['Contact Detail', 'appContactDetail'], ['Messages', 'appMessages'], ['Chat', 'appChat'], ['Camera', 'appCamera']])],
+  ['apps-4', ['40-phone-system.js', '51-apps-b.js'], appsMain([['Weather', 'appWeather'], ['Contacts', 'appContacts'], ['Contact Detail', 'appContactDetail'], ['Messages', 'appMessages'], ['Chat', 'appChat'], ['Camera', 'appCamera'], ['Phone', 'appPhone'], ['Call', 'appCall']])],
   ['settings', ['40-phone-system.js', '60-settings.js'], `
     await rtInit(0); const sec = getSection('09 — Settings & Personalization', 7);
     await step('Settings', async () => { for (const f of await buildSettings()) sec.add(f); });

@@ -14,6 +14,7 @@ async function main() {
   refreshComponents();
   await step('Phone dialog copy', retargetDialog);
   await step('Tidy library', async () => { tidyLibrary(); });
+  await step('App icons', async () => { ensureAppIcons(); });
   await step('Interactive components', async () => { await makeInteractive(); });
   await step('Design system board', buildDesignSystemBoard);
 
@@ -27,7 +28,7 @@ async function main() {
   const sApps = Section('07 — Phone Applications', { cols: 8 });
   const sSet = Section('09 — Settings & Personalization', { cols: 7 });
 
-  await step('Onboarding', async () => { sOnb.add(await buildStart()); sOnb.add(await buildBoot()); sOnb.add(await buildWelcome()); for (const f of await buildSetup()) sOnb.add(f); });
+  await step('Onboarding', async () => { sOnb.add(await buildStart()); for (const f of await buildBootAll()) sOnb.add(f); sOnb.add(await buildWelcome()); for (const f of await buildSetup()) sOnb.add(f); });
   await step('Lock & Home', async () => { sHome.add(await buildLock()); sHome.add(await buildLock(true)); sHome.add(await buildHome()); sHome.add(await buildFolder()); sHome.add(await buildSearch()); sHome.add(await buildHome('Phone/Home — Light', { th: 'light' })); });
   await step('Control Center', async () => { sCC.add(await buildControlCenter()); sCC.add(await buildNotifications()); });
   const apps = [
@@ -37,7 +38,7 @@ async function main() {
     ['Notes', appNotes], ['Notes Editor', appNotesEditor], ['Music', appMusic], ['Now Playing', appNowPlaying],
     ['Photos', appPhotos], ['Photo Preview', appPhotoPreview], ['App Store', appStore], ['App Details', appStoreDetails],
     ['AI', appAI], ['AI History', appAIHistory], ['Clock', appClock], ['Clock Timer', appClockTimer], ['Weather', appWeather],
-    ['Contacts', appContacts], ['Contact Detail', appContactDetail], ['Messages', appMessages], ['Chat', appChat], ['Camera', appCamera],
+    ['Contacts', appContacts], ['Contact Detail', appContactDetail], ['Messages', appMessages], ['Chat', appChat], ['Camera', appCamera], ['Phone', appPhone], ['Call', appCall],
   ];
   for (const [n, fn] of apps) await step('App: ' + n, async () => { sApps.add(await fn()); });
   await step('Settings', async () => { for (const f of await buildSettings()) sSet.add(f); });

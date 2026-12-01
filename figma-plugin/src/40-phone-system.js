@@ -1,9 +1,9 @@
 // ============================================================================
 // 06 Phone Home Screen · 08 Control Center — system UI of FigmaOS (phone)
 // ============================================================================
-const HOME_APPS = ['Files', 'Notes', 'Calendar', 'Photos', 'App Store', 'AI', 'Weather', 'Clock', 'Settings', 'Contacts', 'Terminal', 'Calculator'];
+const HOME_APPS = ['Files', 'Notes', 'Calendar', 'Photos', 'Music', 'App Store', 'AI', 'Weather', 'Clock', 'Settings', 'Contacts', 'Terminal', 'Calculator'];
 const FOLDER_APPS = ['Calculator', 'Terminal', 'Contacts'];
-const PHONE_DOCK = ['Messages', 'Browser', 'Camera', 'Music'];
+const PHONE_DOCK = ['Phone', 'Messages', 'Browser', 'Camera'];
 
 // ---------- shared phone UI helpers ----------
 function searchField(ph, w = 350) { const s = inst('Search Bar', { State: 'Default' }, { Placeholder: ph }); s.resize(w, 40); const k = s.findOne((n) => n.name === 'Shortcut'); if (k) k.visible = false; s.name = 'Search'; return s; }

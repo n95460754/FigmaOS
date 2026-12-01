@@ -90,3 +90,17 @@ async function makeInteractive() {
   }
   return n;
 }
+
+// Adds App Icon variants that are in APPS but missing from the library (e.g. Phone).
+function ensureAppIcons() {
+  const set = SETS['App Icon']; if (!set) return 0; let n = 0;
+  for (const [name, ic, c1, c2] of APPS) {
+    if (set.children.find((c) => c.name === 'App=' + name)) continue;
+    const c = figma.createComponent(); c.name = 'App=' + name; c.resize(64, 64); c.cornerRadius = 16; c.cornerSmoothing = 0.6; c.clipsContent = true;
+    c.fills = [LG([c1, c2])]; c.strokes = [S('#FFFFFF', 0.16)]; c.strokeWeight = 1; c.strokeAlign = 'INSIDE';
+    const hl = RECT(64, 32, null, { name: 'Highlight' }); hl.fills = [LG(['#FFFFFF', '#FFFFFF'], 'v', [0.28, 0])]; c.appendChild(hl);
+    const i = icon(ic, 32, '#FFFFFF'); c.appendChild(i); i.x = 16; i.y = 16; i.name = 'Glyph';
+    c.effects = [SH(4, 10, 0.25)]; set.appendChild(c); n++;
+  }
+  return n;
+}

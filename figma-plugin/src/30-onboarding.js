@@ -72,21 +72,53 @@ async function buildStart() {
   return f;
 }
 
-async function buildBoot() {
-  const f = F('Boot', 390, 844, { fill: '#000000' }); reg(f);
-  const glow = CIRC(320, '#3B82F6', { fo: 0.35, name: 'Glow' }); glow.effects = [LB(90)]; at(f, glow, 35, 240);
-  const glow2 = CIRC(220, '#EC4899', { fo: 0.25, name: 'Glow 2' }); glow2.effects = [LB(80)]; at(f, glow2, 120, 330);
-  const col = AL('V', { gap: 18, w: 390, align: 'CENTER', name: 'Boot Mark' });
-  const lg = COMPS['FigmaOS Logo'].createInstance(); lg.rescale(3.6); col.appendChild(lg);
-  col.appendChild(await T('FigmaOS', 'Display', '#FFFFFF', { size: 40, ls: -2 }));
-  at(f, col, 0, 330);
-  const c = 18, r = 14, circ = 2 * Math.PI * r;
-  const ring = svg(`<svg width="36" height="36" viewBox="0 0 36 36" xmlns="http://www.w3.org/2000/svg"><circle cx="${c}" cy="${c}" r="${r}" fill="none" stroke="#FFFFFF" stroke-opacity="0.15" stroke-width="3"/><circle cx="${c}" cy="${c}" r="${r}" fill="none" stroke="#93C5FD" stroke-width="3" stroke-linecap="round" stroke-dasharray="${(circ * 0.72).toFixed(1)} ${circ.toFixed(1)}" transform="rotate(-90 ${c} ${c})"/></svg>`, 'Loading Ring');
-  at(f, ring, 177, 640);
-  at(f, await T('1.0 “Aurora”', 'Caption', '#FFFFFF', { op: 0.5, w: 390, align: 'CENTER' }), 0, 790);
-  link(f, 'Welcome', { trigger: { type: 'AFTER_TIMEOUT', timeout: 1.8 }, tr: TR.dissolve });
-  link(f, 'Welcome', { tr: TR.dissolve });
+// Cinematic boot: 5 frames chained with AFTER_TIMEOUT + Smart Animate. Same layer
+// names in every frame (Glow, Glow 2, Logo, Wordmark, Progress) so Figma tweens them.
+const BOOT = [
+  { logo: 0.4, lo: 0, glow: 0, word: 0, bar: 0, t: 0.5 },
+  { logo: 1, lo: 1, glow: 0.25, word: 0, bar: 0, t: 0.7 },
+  { logo: 1.15, lo: 1, glow: 0.45, word: 1, bar: 0.25, t: 0.7 },
+  { logo: 1.15, lo: 1, glow: 0.55, word: 1, bar: 0.7, t: 0.6 },
+  { logo: 1.15, lo: 1, glow: 0.65, word: 1, bar: 1, t: 0.6 },
+];
+async function buildBoot(i = 0) {
+  const k = BOOT[i]; const name = i === 0 ? 'Boot' : 'Boot — ' + (i + 1);
+  const f = F(name, 390, 844, { fill: '#000000' }); reg(f);
+  const glow = CIRC(340, '#3B82F6', { fo: k.glow, name: 'Glow' }); glow.effects = [LB(100)]; at(f, glow, 25, 230);
+  const glow2 = CIRC(230, '#EC4899', { fo: k.glow * 0.6, name: 'Glow 2' }); glow2.effects = [LB(90)]; at(f, glow2, 130, 330);
+  const horizon = RECT(390, 220, null, { name: 'Horizon' }); horizon.fills = [LG(['#000000', '#1D4ED8'], 'v', [0, k.glow * 0.9])]; at(f, horizon, 0, 624);
+  const lg = COMPS['FigmaOS Logo'].createInstance(); lg.name = 'Logo'; const sc = 3.4 * k.logo; lg.rescale(sc); lg.opacity = k.lo; at(f, lg, 195 - 16 * sc, 360 - 16 * sc);
+  const wm = await T('FigmaOS', 'Display', '#FFFFFF', { size: 40, ls: -2, name: 'Wordmark', w: 390, align: 'CENTER' }); wm.opacity = k.word; at(f, wm, 0, 440 + (1 - k.word) * 16);
+  const bar = F('Progress', 140, 4, { r: 2, fill: '#FFFFFF', fo: k.bar ? 0.15 : 0 }); const fill = RECT(Math.max(1, 140 * k.bar), 4, '#93C5FD', { r: 2, name: 'Fill' }); bar.appendChild(fill); at(f, bar, 125, 680);
+  const ver = await T('1.0 “Aurora”', 'Caption', '#FFFFFF', { op: 0.5, w: 390, align: 'CENTER', name: 'Version' }); ver.opacity = k.word; at(f, ver, 0, 790);
+  const next = i < BOOT.length - 1 ? 'Boot — ' + (i + 2) : 'Welcome';
+  link(f, next, { trigger: { type: 'AFTER_TIMEOUT', timeout: k.t }, tr: i < BOOT.length - 1 ? { type: 'SMART_ANIMATE', easing: { type: 'EASE_IN_AND_OUT' }, duration: k.t } : TR.dissolve });
+  if (i === BOOT.length - 1) link(f, 'Welcome', { tr: TR.dissolve });
   return f;
+}
+async function buildBootAll() { const out = []; for (let i = 0; i < BOOT.length; i++) out.push(await buildBoot(i)); return out; }
+
+// "Getting ready" — checklist that completes itself, then Finish.
+const PREP = [['palette', 'Applying your theme'], ['grid', 'Installing 16 apps'], ['refresh', 'Syncing with FigmaCloud'], ['shield', 'Securing your phone']];
+async function buildPreparing(i) {
+  const name = SETUP('Preparing ' + (i + 1));
+  const s = await setupShell(name, 5, 'Getting things ready', 'This only takes a moment.', { gap: 12 });
+  const list = AL('V', { gap: 10, w: 346, name: 'Checklist' });
+  for (let j = 0; j < PREP.length; j++) {
+    const done_ = j < i + 1, active = j === i + 1;
+    const r = AL('H', { gap: 12, p: [12, 14], r: 16, align: 'CENTER', fill: '#FFFFFF', fo: active ? 0.12 : 0.05, name: 'Task/' + PREP[j][1] });
+    const st = AL('H', { w: 26, h: 26, r: 999, align: 'CENTER', justify: 'CENTER', fill: done_ ? '#22C55E' : '#FFFFFF', fo: done_ ? 1 : 0.1, name: 'Status' });
+    st.appendChild(icon(done_ ? 'check' : PREP[j][0], 14, '#FFFFFF'));
+    const t = await T(PREP[j][1], 'Body', '#FFFFFF', { op: done_ || active ? 1 : 0.5 }); add(r, st, t); fillW(t);
+    if (active) r.appendChild(await T('…', 'Body Strong', '#93C5FD'));
+    list.appendChild(r); fillW(r);
+  }
+  s.content.appendChild(list);
+  const pb = progress(346, (i + 1) / PREP.length, '#22C55E', 6); pb.name = 'Overall'; s.content.appendChild(pb);
+  s.actions.appendChild(await T(Math.round(((i + 1) / PREP.length) * 100) + '%', 'Caption Medium', '#FFFFFF', { op: 0.6, w: 346, align: 'CENTER' }));
+  const next = i < PREP.length - 1 ? SETUP('Preparing ' + (i + 2)) : SETUP('Finish');
+  link(s.f, next, { trigger: { type: 'AFTER_TIMEOUT', timeout: 0.9 }, tr: { type: 'SMART_ANIMATE', easing: { type: 'EASE_OUT' }, duration: 0.3 } });
+  return s.f;
 }
 
 async function buildWelcome() {
@@ -164,7 +196,8 @@ async function buildSetup() {
     for (const [st, l, v] of [['Focused', 'Full name', 'Alex Morgan'], ['Default', 'FigmaOS ID', 'alex.morgan@figmaos.id']]) { const n = inst('Input Field', { State: st }, { Label: l, Value: v }); s.content.appendChild(n); n.resize(346, n.height); }
     const syn = AL('H', { gap: 12, p: [12, 14], w: 346, r: 14, fill: '#FFFFFF', fo: 0.05, align: 'CENTER', name: 'Backup Option' }); const st = await T('Back up to FigmaCloud', 'Body', '#FFFFFF'); add(syn, icon('refresh', 18, '#93C5FD'), st, toggle(true)); fillW(st);
     s.content.appendChild(syn);
-    await s.finish(SETUP('Wallpaper'), SETUP('Finish')); out.push(s.f); }
+    await s.finish(SETUP('Wallpaper'), SETUP('Preparing 1')); out.push(s.f); }
+  for (let i = 0; i < PREP.length; i++) out.push(await buildPreparing(i));
   { const s = await setupShell(SETUP('Finish'), 5, 'You’re all set, Alex', 'FigmaOS is ready. Everything you personalized is saved to your profile.', { gap: 20 });
     const ok = AL('H', { w: 112, h: 112, r: 999, align: 'CENTER', justify: 'CENTER', fill: LG(['#3B82F6', '#8B5CF6']), name: 'Success' }); ok.effects = [SH(0, 60, 0.6, '#3B82F6')]; ok.appendChild(icon('check', 56, '#FFFFFF'));
     s.content.appendChild(ok);
