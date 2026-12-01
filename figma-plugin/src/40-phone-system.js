@@ -64,8 +64,8 @@ async function bigButton(ic, o = {}) {
 }
 
 // ---------- Lock screen ----------
-async function buildLock() {
-  const f = await phone('Phone/Lock', { wall: 'Aurora' });
+async function buildLock(withNew = false) {
+  const f = await phone(withNew ? 'Phone/Lock — New Message' : 'Phone/Lock', { wall: 'Aurora' });
   const unlock = F('Hotzone/Unlock', 390, 520); at(f, unlock, 0, 300);
   link(unlock, 'Phone/Home', { tr: TR.spring }); link(unlock, 'Phone/Home', { trigger: { type: 'ON_DRAG' }, tr: TR.spring });
   const top = AL('V', { gap: 0, w: 390, align: 'CENTER', name: 'Clock Block' });
@@ -79,8 +79,14 @@ async function buildLock() {
   const n1 = inst('Notification', {}, { App: 'Messages', Time: 'now', Title: 'Maya Chen', Body: 'Design review moved to 3 PM — bring the OS prototype!' });
   const n2 = inst('Notification', {}, { App: 'Calendar', Time: '9:30', Title: 'Standup in 30 minutes', Body: 'Daily sync · Room Nova · 10:00–10:15' });
   const ai2 = n2.findOne((n) => n.name.startsWith('App Icon')); if (ai2) ai2.setProperties({ App: 'Calendar' });
-  add(notes, n1, n2); at(f, notes, 0, 400);
+  if (withNew) {
+    const n0 = inst('Notification', {}, { App: 'Messages', Time: 'now', Title: 'Ivan Petrov', Body: 'gg wp 🎮 rematch tonight at 8?' }); n0.name = 'Incoming';
+    notes.appendChild(n0); link(n0, 'Phone/Messages — Chat', { tr: TR.spring });
+    setText(n1, { Time: '2m ago' });
+  }
+  add(notes, n1, n2); at(f, notes, 0, withNew ? 330 : 400);
   link(n1, 'Phone/Messages — Chat', { tr: TR.spring });
+  if (!withNew) link(f, 'Phone/Lock — New Message', { trigger: { type: 'AFTER_TIMEOUT', timeout: 3 }, tr: TR.spring });
   const fl = await bigButton('flashlight', { name: 'Flashlight' }); at(f, fl, 46, 844 - 112);
   const cam = await bigButton('camera', { name: 'Camera Shortcut' }); at(f, cam, 390 - 96, 844 - 112); link(cam, 'Phone/Camera', { tr: TR.spring });
   const hint = await T('Swipe up to unlock', 'Caption Medium', '#FFFFFF', { op: 0.75, align: 'CENTER', w: 200, name: 'Unlock Hint' }); at(f, hint, 95, 844 - 72);
@@ -230,10 +236,10 @@ async function buildNotifications() {
 }
 
 // ---------- App Switcher (built after apps: clones real app screens) ----------
-async function buildSwitcher() {
-  const f = await phone('Phone/App Switcher', { wall: 'Aurora' });
+async function buildSwitcher(closed = false) {
+  const f = await phone(closed ? 'Phone/App Switcher — Closed' : 'Phone/App Switcher', { wall: 'Aurora' });
   const dim = RECT(390, 844, '#05060A', { fo: 0.5, name: 'Backdrop' }); dim.effects = [BB(50)]; at(f, dim, 0, 0);
-  const apps = [['Notes', -150], ['Music', 74], ['Messages', 298]];
+  const apps = closed ? [['Music', -38], ['Messages', 186]] : [['Notes', -150], ['Music', 74], ['Messages', 298]];
   const s = 0.6;
   for (const [a, x] of apps) {
     const src = R['Phone/' + a]; if (!src) continue;
@@ -243,6 +249,7 @@ async function buildSwitcher() {
     const cl = src.clone(); cl.name = 'Snapshot/' + a; shot.appendChild(cl); cl.rescale(s); cl.x = 0; cl.y = 0;
     card.appendChild(shot); at(f, card, x, 150);
     link(card, 'Phone/' + a, { tr: TR.spring });
+    if (!closed && a === 'Notes') link(card, 'Phone/App Switcher — Closed', { trigger: { type: 'ON_DRAG' }, tr: TR.smart });
   }
   const hint = await T('Swipe a card up to close it', 'Caption Medium', '#FFFFFF', { op: 0.7, w: 390, align: 'CENTER' }); at(f, hint, 0, 844 - 110);
   const bg = F('Hotzone/Home', 390, 90); at(f, bg, 0, 60); link(bg, 'Phone/Home', { tr: TR.spring });

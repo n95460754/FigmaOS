@@ -3,7 +3,7 @@
 Builds the complete **FigmaOS** phone operating system inside a Figma design file:
 design system, components, onboarding, lock/home screens, Control Center,
 Notification Center, App Switcher, 16 apps, Settings, a cover and docs, plus
-~340 prototype links.
+~380 prototype links, plus interactive toggles, tiles, segments and buttons.
 
 ## Как да го пуснеш (3 минути)
 

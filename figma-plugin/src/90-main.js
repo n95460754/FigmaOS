@@ -14,25 +14,26 @@ async function main() {
   refreshComponents();
   await step('Phone dialog copy', retargetDialog);
   await step('Tidy library', async () => { tidyLibrary(); });
+  await step('Interactive components', async () => { await makeInteractive(); });
   await step('Design system board', buildDesignSystemBoard);
 
   await figma.setCurrentPageAsync(PAGES[0]);
   for (const n of PAGES[0].children.slice()) if (n.type === 'SECTION' && /^\d\d — /.test(n.name)) n.remove();
 
   const sCover = Section('00 — Cover', { cols: 1 });
-  const sOnb = Section('01 — Welcome & Onboarding', { cols: 6 });
-  const sHome = Section('06 — Phone Home Screen', { cols: 6 });
+  const sOnb = Section('01 — Welcome & Onboarding', { cols: 7 });
+  const sHome = Section('06 — Phone Home Screen', { cols: 8 });
   const sCC = Section('08 — Control Center & Notifications', { cols: 4 });
   const sApps = Section('07 — Phone Applications', { cols: 8 });
   const sSet = Section('09 — Settings & Personalization', { cols: 7 });
 
-  await step('Onboarding', async () => { sOnb.add(await buildWelcome()); for (const f of await buildSetup()) sOnb.add(f); });
-  await step('Lock & Home', async () => { sHome.add(await buildLock()); sHome.add(await buildHome()); sHome.add(await buildFolder()); sHome.add(await buildSearch()); sHome.add(await buildHome('Phone/Home — Light', { th: 'light' })); });
+  await step('Onboarding', async () => { sOnb.add(await buildBoot()); sOnb.add(await buildWelcome()); for (const f of await buildSetup()) sOnb.add(f); });
+  await step('Lock & Home', async () => { sHome.add(await buildLock()); sHome.add(await buildLock(true)); sHome.add(await buildHome()); sHome.add(await buildFolder()); sHome.add(await buildSearch()); sHome.add(await buildHome('Phone/Home — Light', { th: 'light' })); });
   await step('Control Center', async () => { sCC.add(await buildControlCenter()); sCC.add(await buildNotifications()); });
   const apps = [
-    ['Files', appFiles], ['Browser', appBrowser], ['Browser Tabs', appBrowserTabs], ['Terminal', appTerminal],
+    ['Files', appFiles], ['Browser', appBrowser], ['Browser Tabs', appBrowserTabs], ['Browser Library', appBrowserLibrary], ['Terminal', appTerminal],
     ['Calculator', () => appCalculator(false)], ['Calculator Scientific', () => appCalculator(true)],
-    ['Calendar', appCalendar], ['Calendar Day', appCalendarDay], ['Calendar New Event', appCalendarNew],
+    ['Calendar', appCalendar], ['Calendar Day', appCalendarDay], ['Calendar Week', appCalendarWeek], ['Calendar New Event', appCalendarNew],
     ['Notes', appNotes], ['Notes Editor', appNotesEditor], ['Music', appMusic], ['Now Playing', appNowPlaying],
     ['Photos', appPhotos], ['Photo Preview', appPhotoPreview], ['App Store', appStore], ['App Details', appStoreDetails],
     ['AI', appAI], ['AI History', appAIHistory], ['Clock', appClock], ['Clock Timer', appClockTimer], ['Weather', appWeather],
@@ -40,7 +41,7 @@ async function main() {
   ];
   for (const [n, fn] of apps) await step('App: ' + n, async () => { sApps.add(await fn()); });
   await step('Settings', async () => { for (const f of await buildSettings()) sSet.add(f); });
-  await step('App Switcher', async () => { sHome.add(await buildSwitcher()); });
+  await step('App Switcher', async () => { sHome.add(await buildSwitcher()); sHome.add(await buildSwitcher(true)); });
   await step('Cover', async () => { sCover.add(await buildCover()); });
 
   for (const st of SECTIONS) await st.finish();
@@ -49,7 +50,7 @@ async function main() {
   let linkStats = { ok: 0, miss: 0 };
   await step('Prototype links', async () => { linkStats = await applyLinks(); });
   await step('Flow starting points', async () => {
-    const fp = [['1 · First boot', 'Welcome'], ['2 · Phone', 'Phone/Lock'], ['3 · Personalization', 'Phone/Settings'], ['4 · Apps', 'Phone/Home']].filter(([, k]) => R[k]);
+    const fp = [['1 · First boot', 'Boot'], ['2 · Phone', 'Phone/Lock'], ['3 · Personalization', 'Phone/Settings'], ['4 · Apps', 'Phone/Home']].filter(([, k]) => R[k]);
     PAGES[0].flowStartingPoints = fp.map(([name, k]) => ({ nodeId: R[k].id, name }));
   });
 

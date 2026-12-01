@@ -18,24 +18,26 @@ const BATCHES = [
     refreshComponents();
     await step('Phone dialog copy', retargetDialog);
     await step('Tidy library', async () => { tidyLibrary(); });
+    await step('Interactive components', async () => { await makeInteractive(); });
     await step('Design system board', buildDesignSystemBoard);
     await step('Animations · Flows · Responsive', buildDocsPage3);
     return done();`],
   ['onboarding', ['40-phone-system.js', '30-onboarding.js'], `
-    await rtInit(0); const sec = getSection('01 — Welcome & Onboarding', 6);
+    await rtInit(0); const sec = getSection('01 — Welcome & Onboarding', 7);
+    await step('Boot', async () => { sec.add(await buildBoot()); });
     await step('Welcome', async () => { sec.add(await buildWelcome()); });
     await step('Setup', async () => { for (const f of await buildSetup()) sec.add(f); });
     await sec.finish(); return done({ links: await savePending() });`],
   ['home-control-center', ['40-phone-system.js'], `
-    await rtInit(0); const sec = getSection('06 — Phone Home Screen', 6);
-    for (const [n, fn] of [['Lock', buildLock], ['Home', () => buildHome()], ['Folder', buildFolder], ['Search', buildSearch], ['Home Light', () => buildHome('Phone/Home — Light', { th: 'light' })]])
+    await rtInit(0); const sec = getSection('06 — Phone Home Screen', 8);
+    for (const [n, fn] of [['Lock', () => buildLock()], ['Lock New Message', () => buildLock(true)], ['Home', () => buildHome()], ['Folder', buildFolder], ['Search', buildSearch], ['Home Light', () => buildHome('Phone/Home — Light', { th: 'light' })]])
       await step(n, async () => { sec.add(await fn()); });
     await sec.finish(); const cc = getSection('08 — Control Center & Notifications', 4);
     await step('Control Center', async () => { cc.add(await buildControlCenter()); });
     await step('Notifications', async () => { cc.add(await buildNotifications()); });
     await cc.finish(); return done({ links: await savePending() });`],
-  ['apps-1', ['40-phone-system.js', '50-apps-a.js'], appsMain([['Files', 'appFiles'], ['Browser', 'appBrowser'], ['Browser Tabs', 'appBrowserTabs'], ['Terminal', 'appTerminal'], ['Calculator', '() => appCalculator(false)'], ['Calculator Scientific', '() => appCalculator(true)']])],
-  ['apps-2', ['40-phone-system.js', '50-apps-a.js'], appsMain([['Calendar', 'appCalendar'], ['Calendar Day', 'appCalendarDay'], ['New Event', 'appCalendarNew'], ['Notes', 'appNotes'], ['Notes Editor', 'appNotesEditor'], ['Music', 'appMusic'], ['Now Playing', 'appNowPlaying'], ['Photos', 'appPhotos'], ['Photo Preview', 'appPhotoPreview']])],
+  ['apps-1', ['40-phone-system.js', '50-apps-a.js'], appsMain([['Files', 'appFiles'], ['Browser', 'appBrowser'], ['Browser Tabs', 'appBrowserTabs'], ['Browser Library', 'appBrowserLibrary'], ['Terminal', 'appTerminal'], ['Calculator', '() => appCalculator(false)'], ['Calculator Scientific', '() => appCalculator(true)']])],
+  ['apps-2', ['40-phone-system.js', '50-apps-a.js'], appsMain([['Calendar', 'appCalendar'], ['Calendar Day', 'appCalendarDay'], ['Calendar Week', 'appCalendarWeek'], ['New Event', 'appCalendarNew'], ['Notes', 'appNotes'], ['Notes Editor', 'appNotesEditor'], ['Music', 'appMusic'], ['Now Playing', 'appNowPlaying'], ['Photos', 'appPhotos'], ['Photo Preview', 'appPhotoPreview']])],
   ['apps-3', ['40-phone-system.js', '51-apps-b.js'], appsMain([['App Store', 'appStore'], ['App Details', 'appStoreDetails'], ['AI', 'appAI'], ['AI History', 'appAIHistory'], ['Clock', 'appClock'], ['Clock Timer', 'appClockTimer']])],
   ['apps-4', ['40-phone-system.js', '51-apps-b.js'], appsMain([['Weather', 'appWeather'], ['Contacts', 'appContacts'], ['Contact Detail', 'appContactDetail'], ['Messages', 'appMessages'], ['Chat', 'appChat'], ['Camera', 'appCamera']])],
   ['settings', ['40-phone-system.js', '60-settings.js'], `
@@ -44,8 +46,8 @@ const BATCHES = [
     await sec.finish(); return done({ links: await savePending() });`],
   ['cover-switcher', ['40-phone-system.js', '70-docs.js'], `
     await rtInit(0);
-    const home = getSection('06 — Phone Home Screen', 6);
-    await step('App Switcher', async () => { home.add(await buildSwitcher()); });
+    const home = getSection('06 — Phone Home Screen', 8);
+    await step('App Switcher', async () => { home.add(await buildSwitcher()); home.add(await buildSwitcher(true)); });
     await home.finish();
     const cover = getSection('00 — Cover', 1);
     await step('Cover', async () => { cover.add(await buildCover()); });
@@ -58,7 +60,7 @@ const BATCHES = [
     let stats = {};
     await step('Prototype links', async () => { stats = await applyPending(); });
     await step('Flow starting points', async () => {
-      const fp = [['1 · First boot', 'Welcome'], ['2 · Phone', 'Phone/Lock'], ['3 · Personalization', 'Phone/Settings'], ['4 · Apps', 'Phone/Home']].filter(([, k]) => R[k]);
+      const fp = [['1 · First boot', 'Boot'], ['2 · Phone', 'Phone/Lock'], ['3 · Personalization', 'Phone/Settings'], ['4 · Apps', 'Phone/Home']].filter(([, k]) => R[k]);
       PAGES[0].flowStartingPoints = fp.map(([name, k]) => ({ nodeId: R[k].id, name }));
     });
     return done(stats);`],

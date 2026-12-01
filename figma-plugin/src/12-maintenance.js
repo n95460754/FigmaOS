@@ -72,3 +72,21 @@ function tidyLibrary() {
   sec.x = (icons ? icons.x + icons.width : 0) + 200; sec.y = 0;
   return title;
 }
+
+// Interactive components: every instance in every screen reacts in the prototype.
+async function makeInteractive() {
+  const tr = { type: 'SMART_ANIMATE', easing: { type: 'EASE_OUT' }, duration: 0.22 };
+  const to = (id) => ({ type: 'NODE', destinationId: id, navigation: 'CHANGE_TO', transition: tr });
+  const v = (set, name) => set && set.children.find((c) => c.name === name);
+  const pair = async (set, a, b, trig = 'ON_CLICK') => { const x = v(set, a), y = v(set, b); if (x && y) await x.setReactionsAsync([{ trigger: { type: trig }, actions: [to(y.id)] }]); };
+  let n = 0;
+  for (const [set, a, b] of [[SETS['Toggle'], 'State=On', 'State=Off'], [SETS['Control Tile'], 'State=On', 'State=Off']]) { await pair(set, a, b); await pair(set, b, a); n += 2; }
+  await pair(SETS['Segment'], 'Selected=false', 'Selected=true'); n++;
+  await pair(SETS['Search Bar'], 'State=Default', 'State=Focused'); n++;
+  const btn = SETS['Button'];
+  if (btn) for (const k of ['Primary', 'Secondary', 'Ghost', 'Destructive']) {
+    const d = v(btn, `Variant=${k}, State=Default`), h = v(btn, `Variant=${k}, State=Hover`), p = v(btn, `Variant=${k}, State=Pressed`);
+    if (d && h && p) { await d.setReactionsAsync([{ trigger: { type: 'ON_HOVER' }, actions: [to(h.id)] }, { trigger: { type: 'ON_PRESS' }, actions: [to(p.id)] }]); n++; }
+  }
+  return n;
+}

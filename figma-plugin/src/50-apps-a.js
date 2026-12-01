@@ -57,7 +57,7 @@ async function appBrowser() {
   const tools = AL('H', { justify: 'SPACE_BETWEEN', name: 'Tools' });
   for (const ic of ['chevron-left', 'chevron-right', 'send', 'bookmark', 'stack']) tools.appendChild(icon(ic, 22, ic === 'chevron-right' ? '#4B5263' : '#60A5FA'));
   bar.appendChild(tools); fillW(tools); at(f, bar, 0, 844 - 140);
-  link(tools.children[0], 'Phone/Home'); link(tools.children[4], 'Phone/Browser — Tabs', { tr: TR.spring });
+  link(tools.children[0], 'Phone/Home'); link(tools.children[3], 'Phone/Browser — Library', { tr: TR.up }); link(tools.children[4], 'Phone/Browser — Tabs', { tr: TR.spring });
   await phoneDone(f); return f;
 }
 async function appBrowserTabs() {
@@ -141,7 +141,7 @@ async function appCalculator(sci = false) {
 async function appCalendar() {
   const { f, content, top, hd } = await phoneApp('Phone/Calendar', 'December 2026', { gap: 14 });
   link(hd.findOne((n) => n.name === 'Action'), 'Phone/Calendar — New Event', { tr: TR.up });
-  content.appendChild(await segmented(['Day', 'Week', 'Month', 'Year'], 'Month', { links: { Day: 'Phone/Calendar — Day' } }));
+  content.appendChild(await segmented(['Day', 'Week', 'Month', 'Year'], 'Month', { links: { Day: 'Phone/Calendar — Day', Week: 'Phone/Calendar — Week' } }));
   const grid = AL('V', { gap: 6, w: 350, name: 'Month Grid' });
   const wk = AL('H', { name: 'Weekdays' }); for (const d of ['M', 'T', 'W', 'T', 'F', 'S', 'S']) { const c = AL('H', { w: 50, justify: 'CENTER' }); c.appendChild(await T(d, 'Small', 'dark/text/tertiary')); wk.appendChild(c); } grid.appendChild(wk);
   const ev = { 1: '#3B82F6', 3: '#8B5CF6', 8: '#22C55E', 12: '#F97316', 16: '#3B82F6', 18: '#EC4899', 24: '#EF4444', 31: '#F59E0B' };
@@ -306,4 +306,45 @@ async function appPhotoPreview() {
   const strip = AL('H', { gap: 2, name: 'Filmstrip' }); for (let i = 0; i < 12; i++) strip.appendChild(art(30, 40, i, { r: 3 })); at(f, strip, 15, 700);
   const tools = AL('H', { p: [12, 30, 36, 30], w: 390, justify: 'SPACE_BETWEEN', name: 'Photo Tools' }); for (const ic of ['send', 'heart', 'info', 'sliders', 'trash']) tools.appendChild(icon(ic, 22, ic === 'heart' ? '#F472B6' : '#60A5FA')); at(f, tools, 0, 844 - 76);
   await phoneDone(f); return f;
+}
+
+async function appBrowserLibrary() {
+  const f = await phone('Phone/Browser — Library', { bg: '#05060A' });
+  const sheet = AL('V', { gap: 14, p: [14, 20, 40, 20], w: 390, h: 780, r: 28, fill: 'dark/bg/elevated', name: 'Sheet' });
+  const grab = RECT(40, 5, '#FFFFFF', { fo: 0.3, r: 3, name: 'Grabber' }); sheet.appendChild(grab); grab.layoutAlign = 'CENTER';
+  const hr = AL('H', { align: 'CENTER', name: 'Sheet Header' }); hr.appendChild(await T('Library', 'Heading 3', 'dark/text/primary')); SP(hr); const done_ = await T('Done', 'Body Strong', 'accent/primary'); hr.appendChild(done_); sheet.appendChild(hr); fillW(hr); link(done_, 'BACK');
+  sheet.appendChild(await segmented(['Bookmarks', 'History', 'Downloads'], 'History'));
+  const hist = await listGroup([
+    { lead: tile('#8B5CF6', 'globe', 30), title: 'FigmaOS — Start', sub: 'figmaos.app · 9:40', to: 'Phone/Browser' },
+    { lead: tile('#EF4444', 'video', 30), title: 'Spring animations explained', sub: 'video.site · 9:12' },
+    { lead: tile('#1E3A8A', 'gamepad', 30), title: 'Top strategy games of 2026', sub: 'gamesradar · Yesterday' },
+    { lead: tile('#0EA5E9', 'book', 30), title: 'PPMG Vratsa — schedule', sub: 'pmgvr.bg · Mon' },
+  ]); sheet.appendChild(hist); fillW(hist);
+  sheet.appendChild(await sectionHead('Downloads'));
+  const dl = AL('V', { gap: 0, r: 18, fill: 'dark/surface/1', name: 'Downloads' });
+  for (const [n, s, p] of [['olympiad-2025.pdf', '2.4 MB · done', 1], ['pixel-tactics-mod.zip', '38 of 112 MB', 0.34]]) {
+    const r = AL('H', { gap: 12, p: [11, 14], align: 'CENTER' }); const tx = AL('V', { gap: 4 }); add(tx, await T(n, 'Body', 'dark/text/primary'), await T(s, 'Caption', 'dark/text/secondary')); if (p < 1) tx.appendChild(progress(220, p));
+    add(r, tile(p < 1 ? '#6B7280' : '#EF4444', p < 1 ? 'download' : 'file', 30), tx); fillW(tx); dl.appendChild(r); fillW(r);
+  }
+  sheet.appendChild(dl); fillW(dl);
+  sheet.appendChild(await sectionHead('Browser settings'));
+  const st = await listGroup([{ title: 'Search engine', trail: 'FigmaSearch', chev: true }, { title: 'Block pop-ups', trail: toggle(true) }, { title: 'Clear history and data', titleCol: '#F87171' }]);
+  sheet.appendChild(st); fillW(st);
+  at(f, sheet, 0, 64); await phoneDone(f, { pulls: false }); return f;
+}
+
+async function appCalendarWeek() {
+  const { f, content, top } = await phoneApp('Phone/Calendar — Week', 'Week 49', { inline: true, back: 'Phone/Calendar', gap: 10 });
+  content.appendChild(await segmented(['Day', 'Week', 'Month', 'Year'], 'Week', { links: { Day: 'Phone/Calendar — Day', Month: 'Phone/Calendar' } }));
+  const g = F('Week Grid', 350, 600); const colW = 44, left = 42, hourH = 52;
+  const days = [['M', 30], ['T', 1], ['W', 2], ['T', 3], ['F', 4], ['S', 5], ['S', 6]];
+  for (let i = 0; i < 7; i++) {
+    const [d, n] = days[i]; const h = AL('V', { gap: 2, w: colW, align: 'CENTER', p: [4, 0], r: 10, fill: n === 1 ? 'accent/primary' : undefined, name: 'Day ' + n }); if (n !== 1) h.fills = [];
+    add(h, await T(d, 'Small', '#FFFFFF', { op: 0.7 }), await T(String(n), 'Caption Medium', '#FFFFFF')); g.appendChild(h); h.x = left + i * colW; h.y = 0;
+  }
+  for (let hr = 8; hr <= 17; hr++) { const y = 56 + (hr - 8) * hourH; const t = await T(String(hr), 'Small', 'dark/text/tertiary'); g.appendChild(t); t.x = 8; t.y = y - 6; const l = DIV(colW * 7, '#FFFFFF', 0.07); g.appendChild(l); l.x = left; l.y = y; }
+  const ev = [[1, 10, 10.5, '#3B82F6', 'Stand'], [1, 13.5, 15, '#22C55E', 'Olymp'], [1, 15, 16, '#8B5CF6', 'Review'], [0, 9, 11, '#F97316', 'Math'], [2, 14, 16, '#EC4899', 'Art'], [3, 16, 17.5, '#22C55E', 'Robot'], [4, 8.5, 10, '#06B6D4', 'Swim'], [5, 11, 13, '#F59E0B', 'Game'], [6, 10, 12, '#EF4444', 'Family']];
+  for (const [d, s, e, c, t] of ev) { const b = AL('V', { p: [4, 4], w: colW - 4, h: (e - s) * hourH - 3, r: 7, fill: c, fo: 0.3, name: 'Event/' + t }); b.appendChild(await T(t, 'Small', '#FFFFFF', { size: 9.5 })); g.appendChild(b); b.x = left + d * colW + 2; b.y = 56 + (s - 8) * hourH + 1; }
+  content.appendChild(g);
+  capHeight(content, top); await phoneDone(f); return f;
 }

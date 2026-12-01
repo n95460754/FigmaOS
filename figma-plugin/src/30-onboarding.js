@@ -46,6 +46,23 @@ function miniPhone(style = 'Aurora', h = 180) {
   return g;
 }
 
+async function buildBoot() {
+  const f = F('Boot', 390, 844, { fill: '#000000' }); reg(f);
+  const glow = CIRC(320, '#3B82F6', { fo: 0.35, name: 'Glow' }); glow.effects = [LB(90)]; at(f, glow, 35, 240);
+  const glow2 = CIRC(220, '#EC4899', { fo: 0.25, name: 'Glow 2' }); glow2.effects = [LB(80)]; at(f, glow2, 120, 330);
+  const col = AL('V', { gap: 18, w: 390, align: 'CENTER', name: 'Boot Mark' });
+  const lg = COMPS['FigmaOS Logo'].createInstance(); lg.rescale(3.6); col.appendChild(lg);
+  col.appendChild(await T('FigmaOS', 'Display', '#FFFFFF', { size: 40, ls: -2 }));
+  at(f, col, 0, 330);
+  const c = 18, r = 14, circ = 2 * Math.PI * r;
+  const ring = svg(`<svg width="36" height="36" viewBox="0 0 36 36" xmlns="http://www.w3.org/2000/svg"><circle cx="${c}" cy="${c}" r="${r}" fill="none" stroke="#FFFFFF" stroke-opacity="0.15" stroke-width="3"/><circle cx="${c}" cy="${c}" r="${r}" fill="none" stroke="#93C5FD" stroke-width="3" stroke-linecap="round" stroke-dasharray="${(circ * 0.72).toFixed(1)} ${circ.toFixed(1)}" transform="rotate(-90 ${c} ${c})"/></svg>`, 'Loading Ring');
+  at(f, ring, 177, 640);
+  at(f, await T('1.0 “Aurora”', 'Caption', '#FFFFFF', { op: 0.5, w: 390, align: 'CENTER' }), 0, 790);
+  link(f, 'Welcome', { trigger: { type: 'AFTER_TIMEOUT', timeout: 1.8 }, tr: TR.dissolve });
+  link(f, 'Welcome', { tr: TR.dissolve });
+  return f;
+}
+
 async function buildWelcome() {
   const s = await setupShell('Welcome', 0, 'Welcome to FigmaOS', 'Your device. Your experience.', { logo: true, titleSize: 36 });
   s.content.appendChild(miniPhone('Aurora', 230));

@@ -795,6 +795,24 @@ function tidyLibrary() {
   sec.x = (icons ? icons.x + icons.width : 0) + 200; sec.y = 0;
   return title;
 }
+
+// Interactive components: every instance in every screen reacts in the prototype.
+async function makeInteractive() {
+  const tr = { type: 'SMART_ANIMATE', easing: { type: 'EASE_OUT' }, duration: 0.22 };
+  const to = (id) => ({ type: 'NODE', destinationId: id, navigation: 'CHANGE_TO', transition: tr });
+  const v = (set, name) => set && set.children.find((c) => c.name === name);
+  const pair = async (set, a, b, trig = 'ON_CLICK') => { const x = v(set, a), y = v(set, b); if (x && y) await x.setReactionsAsync([{ trigger: { type: trig }, actions: [to(y.id)] }]); };
+  let n = 0;
+  for (const [set, a, b] of [[SETS['Toggle'], 'State=On', 'State=Off'], [SETS['Control Tile'], 'State=On', 'State=Off']]) { await pair(set, a, b); await pair(set, b, a); n += 2; }
+  await pair(SETS['Segment'], 'Selected=false', 'Selected=true'); n++;
+  await pair(SETS['Search Bar'], 'State=Default', 'State=Focused'); n++;
+  const btn = SETS['Button'];
+  if (btn) for (const k of ['Primary', 'Secondary', 'Ghost', 'Destructive']) {
+    const d = v(btn, `Variant=${k}, State=Default`), h = v(btn, `Variant=${k}, State=Hover`), p = v(btn, `Variant=${k}, State=Pressed`);
+    if (d && h && p) { await d.setReactionsAsync([{ trigger: { type: 'ON_HOVER' }, actions: [to(h.id)] }, { trigger: { type: 'ON_PRESS' }, actions: [to(p.id)] }]); n++; }
+  }
+  return n;
+}
 // ============================================================================
 // Screen scaffolds (phone-only FigmaOS).
 // ============================================================================
@@ -953,6 +971,23 @@ function miniPhone(style = 'Aurora', h = 180) {
   return g;
 }
 
+async function buildBoot() {
+  const f = F('Boot', 390, 844, { fill: '#000000' }); reg(f);
+  const glow = CIRC(320, '#3B82F6', { fo: 0.35, name: 'Glow' }); glow.effects = [LB(90)]; at(f, glow, 35, 240);
+  const glow2 = CIRC(220, '#EC4899', { fo: 0.25, name: 'Glow 2' }); glow2.effects = [LB(80)]; at(f, glow2, 120, 330);
+  const col = AL('V', { gap: 18, w: 390, align: 'CENTER', name: 'Boot Mark' });
+  const lg = COMPS['FigmaOS Logo'].createInstance(); lg.rescale(3.6); col.appendChild(lg);
+  col.appendChild(await T('FigmaOS', 'Display', '#FFFFFF', { size: 40, ls: -2 }));
+  at(f, col, 0, 330);
+  const c = 18, r = 14, circ = 2 * Math.PI * r;
+  const ring = svg(`<svg width="36" height="36" viewBox="0 0 36 36" xmlns="http://www.w3.org/2000/svg"><circle cx="${c}" cy="${c}" r="${r}" fill="none" stroke="#FFFFFF" stroke-opacity="0.15" stroke-width="3"/><circle cx="${c}" cy="${c}" r="${r}" fill="none" stroke="#93C5FD" stroke-width="3" stroke-linecap="round" stroke-dasharray="${(circ * 0.72).toFixed(1)} ${circ.toFixed(1)}" transform="rotate(-90 ${c} ${c})"/></svg>`, 'Loading Ring');
+  at(f, ring, 177, 640);
+  at(f, await T('1.0 “Aurora”', 'Caption', '#FFFFFF', { op: 0.5, w: 390, align: 'CENTER' }), 0, 790);
+  link(f, 'Welcome', { trigger: { type: 'AFTER_TIMEOUT', timeout: 1.8 }, tr: TR.dissolve });
+  link(f, 'Welcome', { tr: TR.dissolve });
+  return f;
+}
+
 async function buildWelcome() {
   const s = await setupShell('Welcome', 0, 'Welcome to FigmaOS', 'Your device. Your experience.', { logo: true, titleSize: 36 });
   s.content.appendChild(miniPhone('Aurora', 230));
@@ -1104,8 +1139,8 @@ async function bigButton(ic, o = {}) {
 }
 
 // ---------- Lock screen ----------
-async function buildLock() {
-  const f = await phone('Phone/Lock', { wall: 'Aurora' });
+async function buildLock(withNew = false) {
+  const f = await phone(withNew ? 'Phone/Lock — New Message' : 'Phone/Lock', { wall: 'Aurora' });
   const unlock = F('Hotzone/Unlock', 390, 520); at(f, unlock, 0, 300);
   link(unlock, 'Phone/Home', { tr: TR.spring }); link(unlock, 'Phone/Home', { trigger: { type: 'ON_DRAG' }, tr: TR.spring });
   const top = AL('V', { gap: 0, w: 390, align: 'CENTER', name: 'Clock Block' });
@@ -1119,8 +1154,14 @@ async function buildLock() {
   const n1 = inst('Notification', {}, { App: 'Messages', Time: 'now', Title: 'Maya Chen', Body: 'Design review moved to 3 PM — bring the OS prototype!' });
   const n2 = inst('Notification', {}, { App: 'Calendar', Time: '9:30', Title: 'Standup in 30 minutes', Body: 'Daily sync · Room Nova · 10:00–10:15' });
   const ai2 = n2.findOne((n) => n.name.startsWith('App Icon')); if (ai2) ai2.setProperties({ App: 'Calendar' });
-  add(notes, n1, n2); at(f, notes, 0, 400);
+  if (withNew) {
+    const n0 = inst('Notification', {}, { App: 'Messages', Time: 'now', Title: 'Ivan Petrov', Body: 'gg wp 🎮 rematch tonight at 8?' }); n0.name = 'Incoming';
+    notes.appendChild(n0); link(n0, 'Phone/Messages — Chat', { tr: TR.spring });
+    setText(n1, { Time: '2m ago' });
+  }
+  add(notes, n1, n2); at(f, notes, 0, withNew ? 330 : 400);
   link(n1, 'Phone/Messages — Chat', { tr: TR.spring });
+  if (!withNew) link(f, 'Phone/Lock — New Message', { trigger: { type: 'AFTER_TIMEOUT', timeout: 3 }, tr: TR.spring });
   const fl = await bigButton('flashlight', { name: 'Flashlight' }); at(f, fl, 46, 844 - 112);
   const cam = await bigButton('camera', { name: 'Camera Shortcut' }); at(f, cam, 390 - 96, 844 - 112); link(cam, 'Phone/Camera', { tr: TR.spring });
   const hint = await T('Swipe up to unlock', 'Caption Medium', '#FFFFFF', { op: 0.75, align: 'CENTER', w: 200, name: 'Unlock Hint' }); at(f, hint, 95, 844 - 72);
@@ -1270,10 +1311,10 @@ async function buildNotifications() {
 }
 
 // ---------- App Switcher (built after apps: clones real app screens) ----------
-async function buildSwitcher() {
-  const f = await phone('Phone/App Switcher', { wall: 'Aurora' });
+async function buildSwitcher(closed = false) {
+  const f = await phone(closed ? 'Phone/App Switcher — Closed' : 'Phone/App Switcher', { wall: 'Aurora' });
   const dim = RECT(390, 844, '#05060A', { fo: 0.5, name: 'Backdrop' }); dim.effects = [BB(50)]; at(f, dim, 0, 0);
-  const apps = [['Notes', -150], ['Music', 74], ['Messages', 298]];
+  const apps = closed ? [['Music', -38], ['Messages', 186]] : [['Notes', -150], ['Music', 74], ['Messages', 298]];
   const s = 0.6;
   for (const [a, x] of apps) {
     const src = R['Phone/' + a]; if (!src) continue;
@@ -1283,6 +1324,7 @@ async function buildSwitcher() {
     const cl = src.clone(); cl.name = 'Snapshot/' + a; shot.appendChild(cl); cl.rescale(s); cl.x = 0; cl.y = 0;
     card.appendChild(shot); at(f, card, x, 150);
     link(card, 'Phone/' + a, { tr: TR.spring });
+    if (!closed && a === 'Notes') link(card, 'Phone/App Switcher — Closed', { trigger: { type: 'ON_DRAG' }, tr: TR.smart });
   }
   const hint = await T('Swipe a card up to close it', 'Caption Medium', '#FFFFFF', { op: 0.7, w: 390, align: 'CENTER' }); at(f, hint, 0, 844 - 110);
   const bg = F('Hotzone/Home', 390, 90); at(f, bg, 0, 60); link(bg, 'Phone/Home', { tr: TR.spring });
@@ -1364,7 +1406,7 @@ async function appBrowser() {
   const tools = AL('H', { justify: 'SPACE_BETWEEN', name: 'Tools' });
   for (const ic of ['chevron-left', 'chevron-right', 'send', 'bookmark', 'stack']) tools.appendChild(icon(ic, 22, ic === 'chevron-right' ? '#4B5263' : '#60A5FA'));
   bar.appendChild(tools); fillW(tools); at(f, bar, 0, 844 - 140);
-  link(tools.children[0], 'Phone/Home'); link(tools.children[4], 'Phone/Browser — Tabs', { tr: TR.spring });
+  link(tools.children[0], 'Phone/Home'); link(tools.children[3], 'Phone/Browser — Library', { tr: TR.up }); link(tools.children[4], 'Phone/Browser — Tabs', { tr: TR.spring });
   await phoneDone(f); return f;
 }
 async function appBrowserTabs() {
@@ -1448,7 +1490,7 @@ async function appCalculator(sci = false) {
 async function appCalendar() {
   const { f, content, top, hd } = await phoneApp('Phone/Calendar', 'December 2026', { gap: 14 });
   link(hd.findOne((n) => n.name === 'Action'), 'Phone/Calendar — New Event', { tr: TR.up });
-  content.appendChild(await segmented(['Day', 'Week', 'Month', 'Year'], 'Month', { links: { Day: 'Phone/Calendar — Day' } }));
+  content.appendChild(await segmented(['Day', 'Week', 'Month', 'Year'], 'Month', { links: { Day: 'Phone/Calendar — Day', Week: 'Phone/Calendar — Week' } }));
   const grid = AL('V', { gap: 6, w: 350, name: 'Month Grid' });
   const wk = AL('H', { name: 'Weekdays' }); for (const d of ['M', 'T', 'W', 'T', 'F', 'S', 'S']) { const c = AL('H', { w: 50, justify: 'CENTER' }); c.appendChild(await T(d, 'Small', 'dark/text/tertiary')); wk.appendChild(c); } grid.appendChild(wk);
   const ev = { 1: '#3B82F6', 3: '#8B5CF6', 8: '#22C55E', 12: '#F97316', 16: '#3B82F6', 18: '#EC4899', 24: '#EF4444', 31: '#F59E0B' };
@@ -1613,6 +1655,47 @@ async function appPhotoPreview() {
   const strip = AL('H', { gap: 2, name: 'Filmstrip' }); for (let i = 0; i < 12; i++) strip.appendChild(art(30, 40, i, { r: 3 })); at(f, strip, 15, 700);
   const tools = AL('H', { p: [12, 30, 36, 30], w: 390, justify: 'SPACE_BETWEEN', name: 'Photo Tools' }); for (const ic of ['send', 'heart', 'info', 'sliders', 'trash']) tools.appendChild(icon(ic, 22, ic === 'heart' ? '#F472B6' : '#60A5FA')); at(f, tools, 0, 844 - 76);
   await phoneDone(f); return f;
+}
+
+async function appBrowserLibrary() {
+  const f = await phone('Phone/Browser — Library', { bg: '#05060A' });
+  const sheet = AL('V', { gap: 14, p: [14, 20, 40, 20], w: 390, h: 780, r: 28, fill: 'dark/bg/elevated', name: 'Sheet' });
+  const grab = RECT(40, 5, '#FFFFFF', { fo: 0.3, r: 3, name: 'Grabber' }); sheet.appendChild(grab); grab.layoutAlign = 'CENTER';
+  const hr = AL('H', { align: 'CENTER', name: 'Sheet Header' }); hr.appendChild(await T('Library', 'Heading 3', 'dark/text/primary')); SP(hr); const done_ = await T('Done', 'Body Strong', 'accent/primary'); hr.appendChild(done_); sheet.appendChild(hr); fillW(hr); link(done_, 'BACK');
+  sheet.appendChild(await segmented(['Bookmarks', 'History', 'Downloads'], 'History'));
+  const hist = await listGroup([
+    { lead: tile('#8B5CF6', 'globe', 30), title: 'FigmaOS — Start', sub: 'figmaos.app · 9:40', to: 'Phone/Browser' },
+    { lead: tile('#EF4444', 'video', 30), title: 'Spring animations explained', sub: 'video.site · 9:12' },
+    { lead: tile('#1E3A8A', 'gamepad', 30), title: 'Top strategy games of 2026', sub: 'gamesradar · Yesterday' },
+    { lead: tile('#0EA5E9', 'book', 30), title: 'PPMG Vratsa — schedule', sub: 'pmgvr.bg · Mon' },
+  ]); sheet.appendChild(hist); fillW(hist);
+  sheet.appendChild(await sectionHead('Downloads'));
+  const dl = AL('V', { gap: 0, r: 18, fill: 'dark/surface/1', name: 'Downloads' });
+  for (const [n, s, p] of [['olympiad-2025.pdf', '2.4 MB · done', 1], ['pixel-tactics-mod.zip', '38 of 112 MB', 0.34]]) {
+    const r = AL('H', { gap: 12, p: [11, 14], align: 'CENTER' }); const tx = AL('V', { gap: 4 }); add(tx, await T(n, 'Body', 'dark/text/primary'), await T(s, 'Caption', 'dark/text/secondary')); if (p < 1) tx.appendChild(progress(220, p));
+    add(r, tile(p < 1 ? '#6B7280' : '#EF4444', p < 1 ? 'download' : 'file', 30), tx); fillW(tx); dl.appendChild(r); fillW(r);
+  }
+  sheet.appendChild(dl); fillW(dl);
+  sheet.appendChild(await sectionHead('Browser settings'));
+  const st = await listGroup([{ title: 'Search engine', trail: 'FigmaSearch', chev: true }, { title: 'Block pop-ups', trail: toggle(true) }, { title: 'Clear history and data', titleCol: '#F87171' }]);
+  sheet.appendChild(st); fillW(st);
+  at(f, sheet, 0, 64); await phoneDone(f, { pulls: false }); return f;
+}
+
+async function appCalendarWeek() {
+  const { f, content, top } = await phoneApp('Phone/Calendar — Week', 'Week 49', { inline: true, back: 'Phone/Calendar', gap: 10 });
+  content.appendChild(await segmented(['Day', 'Week', 'Month', 'Year'], 'Week', { links: { Day: 'Phone/Calendar — Day', Month: 'Phone/Calendar' } }));
+  const g = F('Week Grid', 350, 600); const colW = 44, left = 42, hourH = 52;
+  const days = [['M', 30], ['T', 1], ['W', 2], ['T', 3], ['F', 4], ['S', 5], ['S', 6]];
+  for (let i = 0; i < 7; i++) {
+    const [d, n] = days[i]; const h = AL('V', { gap: 2, w: colW, align: 'CENTER', p: [4, 0], r: 10, fill: n === 1 ? 'accent/primary' : undefined, name: 'Day ' + n }); if (n !== 1) h.fills = [];
+    add(h, await T(d, 'Small', '#FFFFFF', { op: 0.7 }), await T(String(n), 'Caption Medium', '#FFFFFF')); g.appendChild(h); h.x = left + i * colW; h.y = 0;
+  }
+  for (let hr = 8; hr <= 17; hr++) { const y = 56 + (hr - 8) * hourH; const t = await T(String(hr), 'Small', 'dark/text/tertiary'); g.appendChild(t); t.x = 8; t.y = y - 6; const l = DIV(colW * 7, '#FFFFFF', 0.07); g.appendChild(l); l.x = left; l.y = y; }
+  const ev = [[1, 10, 10.5, '#3B82F6', 'Stand'], [1, 13.5, 15, '#22C55E', 'Olymp'], [1, 15, 16, '#8B5CF6', 'Review'], [0, 9, 11, '#F97316', 'Math'], [2, 14, 16, '#EC4899', 'Art'], [3, 16, 17.5, '#22C55E', 'Robot'], [4, 8.5, 10, '#06B6D4', 'Swim'], [5, 11, 13, '#F59E0B', 'Game'], [6, 10, 12, '#EF4444', 'Family']];
+  for (const [d, s, e, c, t] of ev) { const b = AL('V', { p: [4, 4], w: colW - 4, h: (e - s) * hourH - 3, r: 7, fill: c, fo: 0.3, name: 'Event/' + t }); b.appendChild(await T(t, 'Small', '#FFFFFF', { size: 9.5 })); g.appendChild(b); b.x = left + d * colW + 2; b.y = 56 + (s - 8) * hourH + 1; }
+  content.appendChild(g);
+  capHeight(content, top); await phoneDone(f); return f;
 }
 // ============================================================================
 // 07 Phone Applications (part B): App Store, AI, Clock, Weather, Contacts,
@@ -2044,7 +2127,7 @@ async function buildDocsPage3() {
   const sF = figma.createSection(); sF.name = '13 — Prototypes'; page.appendChild(sF);
   const flows = AL('V', { gap: 40, name: 'Flow Map' });
   const fl = [
-    ['Flow 1 — First boot', ['Welcome', 'Appearance', 'Accent', 'Wallpaper', 'Profile', 'Finish', 'Lock Screen']],
+    ['Flow 1 — First boot', ['Boot', 'Welcome', 'Appearance', 'Accent', 'Wallpaper', 'Profile', 'Finish', 'Lock Screen']],
     ['Flow 2 — Phone', ['Lock Screen', 'Home', 'App (e.g. Notes)', 'Notes Editor', 'Control Center', 'Notifications', 'App Switcher']],
     ['Flow 3 — Personalization', ['Settings', 'Appearance', 'Light', 'Appearance (Light)', 'Home — Light']],
     ['Flow 4 — Everyday apps', ['Home', 'Messages', 'Chat', 'Contact', 'Back']],
@@ -2105,25 +2188,26 @@ async function main() {
   refreshComponents();
   await step('Phone dialog copy', retargetDialog);
   await step('Tidy library', async () => { tidyLibrary(); });
+  await step('Interactive components', async () => { await makeInteractive(); });
   await step('Design system board', buildDesignSystemBoard);
 
   await figma.setCurrentPageAsync(PAGES[0]);
   for (const n of PAGES[0].children.slice()) if (n.type === 'SECTION' && /^\d\d — /.test(n.name)) n.remove();
 
   const sCover = Section('00 — Cover', { cols: 1 });
-  const sOnb = Section('01 — Welcome & Onboarding', { cols: 6 });
-  const sHome = Section('06 — Phone Home Screen', { cols: 6 });
+  const sOnb = Section('01 — Welcome & Onboarding', { cols: 7 });
+  const sHome = Section('06 — Phone Home Screen', { cols: 8 });
   const sCC = Section('08 — Control Center & Notifications', { cols: 4 });
   const sApps = Section('07 — Phone Applications', { cols: 8 });
   const sSet = Section('09 — Settings & Personalization', { cols: 7 });
 
-  await step('Onboarding', async () => { sOnb.add(await buildWelcome()); for (const f of await buildSetup()) sOnb.add(f); });
-  await step('Lock & Home', async () => { sHome.add(await buildLock()); sHome.add(await buildHome()); sHome.add(await buildFolder()); sHome.add(await buildSearch()); sHome.add(await buildHome('Phone/Home — Light', { th: 'light' })); });
+  await step('Onboarding', async () => { sOnb.add(await buildBoot()); sOnb.add(await buildWelcome()); for (const f of await buildSetup()) sOnb.add(f); });
+  await step('Lock & Home', async () => { sHome.add(await buildLock()); sHome.add(await buildLock(true)); sHome.add(await buildHome()); sHome.add(await buildFolder()); sHome.add(await buildSearch()); sHome.add(await buildHome('Phone/Home — Light', { th: 'light' })); });
   await step('Control Center', async () => { sCC.add(await buildControlCenter()); sCC.add(await buildNotifications()); });
   const apps = [
-    ['Files', appFiles], ['Browser', appBrowser], ['Browser Tabs', appBrowserTabs], ['Terminal', appTerminal],
+    ['Files', appFiles], ['Browser', appBrowser], ['Browser Tabs', appBrowserTabs], ['Browser Library', appBrowserLibrary], ['Terminal', appTerminal],
     ['Calculator', () => appCalculator(false)], ['Calculator Scientific', () => appCalculator(true)],
-    ['Calendar', appCalendar], ['Calendar Day', appCalendarDay], ['Calendar New Event', appCalendarNew],
+    ['Calendar', appCalendar], ['Calendar Day', appCalendarDay], ['Calendar Week', appCalendarWeek], ['Calendar New Event', appCalendarNew],
     ['Notes', appNotes], ['Notes Editor', appNotesEditor], ['Music', appMusic], ['Now Playing', appNowPlaying],
     ['Photos', appPhotos], ['Photo Preview', appPhotoPreview], ['App Store', appStore], ['App Details', appStoreDetails],
     ['AI', appAI], ['AI History', appAIHistory], ['Clock', appClock], ['Clock Timer', appClockTimer], ['Weather', appWeather],
@@ -2131,7 +2215,7 @@ async function main() {
   ];
   for (const [n, fn] of apps) await step('App: ' + n, async () => { sApps.add(await fn()); });
   await step('Settings', async () => { for (const f of await buildSettings()) sSet.add(f); });
-  await step('App Switcher', async () => { sHome.add(await buildSwitcher()); });
+  await step('App Switcher', async () => { sHome.add(await buildSwitcher()); sHome.add(await buildSwitcher(true)); });
   await step('Cover', async () => { sCover.add(await buildCover()); });
 
   for (const st of SECTIONS) await st.finish();
@@ -2140,7 +2224,7 @@ async function main() {
   let linkStats = { ok: 0, miss: 0 };
   await step('Prototype links', async () => { linkStats = await applyLinks(); });
   await step('Flow starting points', async () => {
-    const fp = [['1 · First boot', 'Welcome'], ['2 · Phone', 'Phone/Lock'], ['3 · Personalization', 'Phone/Settings'], ['4 · Apps', 'Phone/Home']].filter(([, k]) => R[k]);
+    const fp = [['1 · First boot', 'Boot'], ['2 · Phone', 'Phone/Lock'], ['3 · Personalization', 'Phone/Settings'], ['4 · Apps', 'Phone/Home']].filter(([, k]) => R[k]);
     PAGES[0].flowStartingPoints = fp.map(([name, k]) => ({ nodeId: R[k].id, name }));
   });
 
