@@ -324,3 +324,37 @@ function removeDesktopOS() {
   refreshComponents();
   return n;
 }
+
+// Phone-only copy for the shared Dialog (the first pass said "Switch to Phone experience?").
+async function retargetDialog() {
+  const d = COMPS['Dialog']; if (!d) return;
+  const defs = d.componentPropertyDefinitions; const upd = {};
+  for (const k of Object.keys(defs)) {
+    if (k.startsWith('Title')) upd[k] = 'Reset network settings?';
+    if (k.startsWith('Body')) upd[k] = 'Wi-Fi passwords and Bluetooth pairings will be removed from this phone. This can’t be undone.';
+  }
+  for (const [k, v] of Object.entries(upd)) d.editComponentProperty(k, { defaultValue: v });
+  const t = d.findOne((n) => n.type === 'TEXT' && n.name === 'Title'); if (t) t.characters = upd[Object.keys(upd).find((k) => k.startsWith('Title'))];
+  const b = d.findOne((n) => n.type === 'TEXT' && n.name === 'Body'); if (b) b.characters = upd[Object.keys(upd).find((k) => k.startsWith('Body'))];
+  const ib = d.findOne((n) => n.name === 'Icon Badge'); const ic = ib && ib.findOne((n) => n.type === 'INSTANCE'); if (ic && IC.wifi) ic.swapComponent(IC.wifi);
+  const ok = d.findOne((n) => n.name === 'Confirm'); if (ok) setText(ok, { Label: 'Reset' });
+}
+
+// Lay the component library out as a tidy grid on a dark section so it reads well on a phone.
+function tidyLibrary() {
+  const page = PAGES[1];
+  const sec = findSection(page, '10 — Components'); const icons = findSection(page, '11 — Icons');
+  if (icons) { icons.fills = [S('#0E0F14')]; icons.x = 0; icons.y = 0; for (const t of icons.findAll((n) => n.type === 'TEXT')) t.fills = [S('#FFFFFF')]; }
+  if (!sec) return;
+  const items = sec.children.filter((n) => n.type !== 'TEXT').sort((a, b) => (b.width * b.height) - (a.width * a.height));
+  const MAXW = 2600, GAP = 80, PAD = 120; let x = PAD, y = PAD + 100, rowH = 0;
+  for (const n of items) {
+    if (x > PAD && x + n.width > MAXW) { x = PAD; y += rowH + GAP; rowH = 0; }
+    n.x = x; n.y = y; x += n.width + GAP; rowH = Math.max(rowH, n.height);
+  }
+  let title = sec.children.find((n) => n.type === 'TEXT' && n.name === 'Section Title');
+  sec.fills = [S('#0E0F14')];
+  sec.resizeWithoutConstraints(Math.max(MAXW, ...items.map((n) => n.x + n.width)) + PAD, y + rowH + PAD);
+  sec.x = (icons ? icons.x + icons.width : 0) + 200; sec.y = 0;
+  return title;
+}

@@ -12,6 +12,8 @@ async function main() {
   await step('Repair components', async () => { await repairComponents(); });
   await step('Remove desktop OS', async () => { removeDesktopOS(); });
   refreshComponents();
+  await step('Phone dialog copy', retargetDialog);
+  await step('Tidy library', async () => { tidyLibrary(); });
   await step('Design system board', buildDesignSystemBoard);
 
   await figma.setCurrentPageAsync(PAGES[0]);

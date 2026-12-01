@@ -70,6 +70,7 @@ class Node {
   // component property mechanics
   addComponentProperty(name, type, def) { if (!['COMPONENT', 'COMPONENT_SET'].includes(this.type)) fail('addComponentProperty on ' + this.type); const key = name + '#' + ID + ':0'; this._defs = this._defs || {}; this._defs[key] = { type, defaultValue: def }; return key; }
   get componentPropertyDefinitions() { return this._defs || {}; }
+  editComponentProperty(k, v) { if (!this._defs || !this._defs[k]) fail('editComponentProperty unknown ' + k); Object.assign(this._defs[k], v); return k; }
   createInstance() {
     if (this.type !== 'COMPONENT') fail('createInstance on ' + this.type);
     const i = cloneDeep(this); i.type = 'INSTANCE'; i.mainComponent = this; i.name = this.name;
