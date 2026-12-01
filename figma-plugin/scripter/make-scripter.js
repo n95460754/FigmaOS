@@ -11,4 +11,7 @@ const { minify } = require(process.env.TERSER || 'terser');
   const r = await minify(code, { toplevel: true, compress: { passes: 2 }, mangle: { reserved: ['figma', 'print', 'main'] }, format: { comments: false, max_line_len: 1500 } });
   fs.writeFileSync(path.join(__dirname, 'figmaos-scripter.js'), '{\n' + r.code + '\n}\n');
   console.log('scripter/figmaos-scripter.js', r.code.length, 'chars');
+  // Unminified twin, in case Scripter's editor trips over the minified one.
+  fs.writeFileSync(path.join(__dirname, 'figmaos-scripter-readable.js'), '{\n' + code + '\n}\n');
+  console.log('scripter/figmaos-scripter-readable.js', code.length, 'chars');
 })();
