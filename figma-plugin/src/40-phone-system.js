@@ -47,7 +47,7 @@ async function listGroup(rows, o = {}) {
 }
 function tile(col, ic, size = 30) { const t = AL('H', { w: size, h: size, r: size * 0.27, align: 'CENTER', justify: 'CENTER', fill: col, name: 'Icon Tile' }); t.appendChild(icon(ic, size * 0.57, '#FFFFFF')); return t; }
 async function tabBar(f, tabs, active) {
-  const tb = COMPS['Mobile Tab Bar'].createInstance(); tb.name = 'Tab Bar';
+  const tb = COMPS['Mobile Tab Bar'].createInstance(); tb.name = 'Tab Bar'; fixInstanceFonts(tb);
   const slots = tb.children.filter((n) => n.name.startsWith('Tab/'));
   tabs.forEach(([label, ic, to], i) => {
     const s = slots[i]; if (!s) return;

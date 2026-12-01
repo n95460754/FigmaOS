@@ -70,5 +70,5 @@ async function main() {
 }
 
 main()
-  .then((r) => figma.closePlugin(`FigmaOS built ✓ ${r.screens} screens · ${r.links} prototype links${r.errors ? ` · ${r.errors} issue(s) — see "Build Log"` : ''}`))
+  .then((r) => figma.closePlugin(`FigmaOS built ✓ ${r.screens} screens · ${r.links} prototype links${FONT_REPORT.length ? ` · ${FONT_REPORT.length} font(s) substituted` : ''}${r.errors ? ` · ${r.errors} issue(s) — see "Build Log"` : ''}`))
   .catch((e) => figma.closePlugin('FigmaOS build failed: ' + (e && e.message ? e.message : e)));

@@ -42,6 +42,7 @@ function removeDesktopOS() {
 // Phone-only copy for the shared Dialog (the first pass said "Switch to Phone experience?").
 async function retargetDialog() {
   const d = COMPS['Dialog']; if (!d) return;
+  await prepText(d);
   const defs = d.componentPropertyDefinitions; const upd = {};
   for (const k of Object.keys(defs)) {
     if (k.startsWith('Title')) upd[k] = 'Reset network settings?';

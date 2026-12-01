@@ -62,22 +62,55 @@ const paint = (fill, o = 1) => (typeof fill === 'string' ? (fill.includes('/') ?
 
 // ---------- text ----------
 const FONT_FALLBACK = {};
+const FONT_REPORT = [];
+// Resolves every font the design uses to something this machine can actually load
+// (Figma for Linux only sees locally installed fonts).
+const SANS = ['Inter', 'Geist', 'Roboto', 'Ubuntu', 'Noto Sans', 'Open Sans', 'Cantarell', 'DejaVu Sans', 'Liberation Sans', 'Arial'];
+const MONO = ['JetBrains Mono', 'Ubuntu Mono', 'DejaVu Sans Mono', 'Noto Sans Mono', 'Roboto Mono', 'Liberation Mono', 'Courier New'];
+const WEIGHT = { thin: 100, extralight: 200, light: 300, regular: 400, book: 400, normal: 400, medium: 500, semibold: 600, demibold: 600, bold: 700, extrabold: 800, black: 900 };
+const wOf = (style) => { const k = style.toLowerCase().replace(/[\s-]/g, '').replace('italic', ''); return WEIGHT[k] || (k === '' ? 400 : 400); };
+let AVAIL = null;
+async function tryLoad(fn) { try { await figma.loadFontAsync(fn); return true; } catch (e) { return false; } }
+async function resolveFont(family, style) {
+  if (await tryLoad({ family, style })) return { family, style };
+  if (!AVAIL) { try { AVAIL = await figma.listAvailableFontsAsync(); } catch (e) { AVAIL = []; } }
+  const want = wOf(style); const list = (family === 'JetBrains Mono' ? MONO : SANS).concat(family === 'JetBrains Mono' ? SANS : []);
+  for (const fam of list) {
+    const styles = AVAIL.filter((f) => f.fontName.family === fam && !/italic|oblique/i.test(f.fontName.style)).map((f) => f.fontName.style);
+    if (!styles.length) continue;
+    styles.sort((x, y) => Math.abs(wOf(x) - want) - Math.abs(wOf(y) - want));
+    for (const st of styles.slice(0, 3)) if (await tryLoad({ family: fam, style: st })) return { family: fam, style: st };
+  }
+  for (const f of AVAIL.slice(0, 80)) if (!/italic/i.test(f.fontName.style) && await tryLoad(f.fontName)) return f.fontName;
+  throw new Error('No usable fonts found on this computer');
+}
 async function loadFonts() {
   const want = [['Inter', 'Regular'], ['Inter', 'Medium'], ['Inter', 'Semi Bold'], ['Inter', 'Bold'], ['Inter', 'Light'],
     ['Geist', 'SemiBold'], ['Geist', 'Bold'], ['Geist', 'Regular'], ['Geist', 'Light'], ['JetBrains Mono', 'Regular'], ['JetBrains Mono', 'Bold']];
   for (const [family, style] of want) {
-    try { await figma.loadFontAsync({ family, style }); }
-    catch (e) {
-      const fb = { family: 'Inter', style: style.includes('Bold') ? 'Bold' : style === 'SemiBold' ? 'Semi Bold' : style === 'Light' ? 'Light' : 'Regular' };
-      FONT_FALLBACK[family + '/' + style] = fb; await figma.loadFontAsync(fb);
-    }
+    const got = await resolveFont(family, style);
+    if (got.family !== family || got.style !== style) { FONT_FALLBACK[family + '/' + style] = got; FONT_REPORT.push(`${family} ${style} → ${got.family} ${got.style}`); }
   }
 }
 const font = (family, style) => FONT_FALLBACK[family + '/' + style] || { family, style };
-
+const fontOk = (fn) => !FONT_FALLBACK[fn.family + '/' + fn.style];
+// Make sure every font inside a node (e.g. an instance built earlier with Inter) is loaded
+// before its text is changed; if a font is missing, swap it for the fallback.
+async function prepText(node) {
+  const texts = node.type === 'TEXT' ? [node] : node.findAll((n) => n.type === 'TEXT');
+  for (const t of texts) {
+    if (t.fontName === figma.mixed) continue;
+    const fn = t.fontName;
+    if (!(await tryLoad(fn))) { const fb = await resolveFont(fn.family, fn.style); FONT_FALLBACK[fn.family + '/' + fn.style] = fb; try { t.fontName = fb; } catch (e) {} }
+  }
+  return node;
+}
 async function T(txt, st = 'Body', col = '#FFFFFF', o = {}) {
   const t = figma.createText();
-  if (TS[st]) await t.setTextStyleIdAsync(TS[st].id); else t.fontName = font('Inter', 'Regular');
+  const ts = TS[st];
+  if (ts && fontOk(ts.fontName)) await t.setTextStyleIdAsync(ts.id);
+  else if (ts) { t.fontName = font(ts.fontName.family, ts.fontName.style); t.fontSize = ts.fontSize; t.lineHeight = ts.lineHeight; t.letterSpacing = ts.letterSpacing; }
+  else t.fontName = font('Inter', 'Regular');
   t.characters = String(txt);
   t.fills = [paint(col, o.op != null ? o.op : 1)];
   if (o.size) t.fontSize = o.size;
@@ -180,6 +213,7 @@ function inst(setName, variant = {}, props = {}) {
 }
 function setText(i, props) {
   if (!props || !Object.keys(props).length) return i;
+  if (Object.keys(FONT_FALLBACK).length) fixInstanceFonts(i);
   const defs = i.componentProperties; const upd = {};
   for (const [k, v] of Object.entries(props)) {
     const key = Object.keys(defs).find((d) => d.split('#')[0] === k);
@@ -191,6 +225,14 @@ function setText(i, props) {
 function wallpaper(device, style) { const i = inst('Wallpaper', { Device: device, Style: style }); i.name = 'Wallpaper'; i.locked = true; return i; }
 function button(label, variant = 'Primary', state = 'Default') { const b = inst('Button', { Variant: variant, State: state }, { Label: label }); b.name = 'Button/' + label; return b; }
 function toggle(on = true) { const t = inst('Toggle', { State: on ? 'On' : 'Off' }); t.name = 'Toggle'; return t; }
+
+// Synchronous font swap for instances whose texts use fonts that are missing here.
+function fixInstanceFonts(node) {
+  for (const t of node.findAll((n) => n.type === 'TEXT')) {
+    const fn = t.fontName; if (fn === figma.mixed) continue;
+    const fb = FONT_FALLBACK[fn.family + '/' + fn.style]; if (fb) { try { t.fontName = fb; } catch (e) {} }
+  }
+}
 
 // ---------- sections on canvas ----------
 const SECTIONS = [];
