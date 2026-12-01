@@ -291,6 +291,9 @@ async function applyLinks() {
         h.x = bb.x - sb.x; h.y = bb.y - sb.y; target = h;
       }
       let action;
+      const trig0 = l.o.trigger || { type: 'ON_CLICK' };
+      if (l.dest === 'BACK' && trig0.type === 'ON_DRAG') continue; // Figma only allows drag → navigate
+      if (l.dest !== 'BACK' && R[l.dest] && R[l.dest] === screenOf(l.node) && trig0.type !== 'AFTER_TIMEOUT') continue; // already on that screen
       if (l.dest === 'BACK') action = { type: 'BACK' };
       else {
         const d = R[l.dest]; if (!d) { miss++; ERR.push('Missing link target: ' + l.dest); continue; }

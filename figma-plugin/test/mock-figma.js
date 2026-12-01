@@ -19,13 +19,15 @@ function inInstance(n) { let p = n; while (p) { if (p.type === 'INSTANCE') retur
 class Node {
   constructor(type, props = {}) {
     this.id = nid(); this.type = type; this.name = type; this.parent = null; this.children = [];
-    this.x = 0; this.y = 0; this._w = 100; this._h = 100; this.visible = true; this.opacity = 1; this.removed = false;
+    this._x = 0; this._y = 0; this._w = 100; this._h = 100; this.visible = true; this.opacity = 1; this.removed = false;
     this.fills = []; this.strokes = []; this.effects = []; this.reactions = [];
     this.layoutMode = 'NONE'; this._lsh = 'FIXED'; this._lsv = 'FIXED'; this._lp = 'AUTO';
     Object.assign(this, props); ALL.set(this.id, this);
   }
   get width() { return this._w; } get height() { return this._h; }
-  resize(w, h) { if (!(w > 0) || !(h > 0)) fail(`resize(${w},${h}) invalid on ${this.name}`); this._w = w; this._h = h; if (this.layoutMode !== 'NONE') { this.primaryAxisSizingMode = 'FIXED'; this.counterAxisSizingMode = 'FIXED'; } this._lsh = 'FIXED'; this._lsv = 'FIXED'; }
+  get x() { return this._x || 0; } set x(v) { if (this.parent && inInstance(this.parent)) fail('in set_x: This property cannot be overridden in an instance'); this._x = v; }
+  get y() { return this._y || 0; } set y(v) { if (this.parent && inInstance(this.parent)) fail('in set_y: This property cannot be overridden in an instance'); this._y = v; }
+  resize(w, h) { if (!(w > 0) || !(h > 0)) fail(`resize(${w},${h}) invalid on ${this.name}`); if (this.parent && inInstance(this.parent) && this.type !== 'INSTANCE') fail('in resize: This property cannot be overridden in an instance'); this._w = w; this._h = h; if (this.layoutMode !== 'NONE') { this.primaryAxisSizingMode = 'FIXED'; this.counterAxisSizingMode = 'FIXED'; } this._lsh = 'FIXED'; this._lsv = 'FIXED'; }
   resizeWithoutConstraints(w, h) { this._w = w; this._h = h; }
   rescale(s) { if (!(s > 0)) fail('rescale ' + s); this._w *= s; this._h *= s; }
   get layoutSizingHorizontal() { return this._lsh; } set layoutSizingHorizontal(v) { this._checkSizing(v); this._lsh = v; }
@@ -58,6 +60,7 @@ class Node {
       if (!r.trigger || !r.trigger.type) fail('reaction without trigger');
       if (!Array.isArray(r.actions) || !r.actions.length) fail('reaction without actions');
       for (const a of r.actions) {
+        if (r.trigger.type === 'ON_DRAG' && a.type === 'BACK') fail('drag cannot go back');
         if (a.type === 'NODE') { const d = ALL.get(a.destinationId); if (!d || d.removed) fail('destination missing ' + a.destinationId); if (!['NAVIGATE', 'OVERLAY', 'SWAP', 'CHANGE_TO', 'SCROLL_TO'].includes(a.navigation)) fail('bad nav'); if (a.transition && !['DISSOLVE', 'SMART_ANIMATE', 'MOVE_IN', 'MOVE_OUT', 'PUSH', 'SLIDE_IN', 'SLIDE_OUT', 'SCROLL_ANIMATE'].includes(a.transition.type)) fail('bad transition'); }
         else if (a.type === 'SET_VARIABLE') { if (!a.variableId) fail('SET_VARIABLE without id'); }
         else if (a.type !== 'BACK' && a.type !== 'CLOSE') fail('bad action ' + a.type);

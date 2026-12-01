@@ -291,6 +291,9 @@ async function applyLinks() {
         h.x = bb.x - sb.x; h.y = bb.y - sb.y; target = h;
       }
       let action;
+      const trig0 = l.o.trigger || { type: 'ON_CLICK' };
+      if (l.dest === 'BACK' && trig0.type === 'ON_DRAG') continue; // Figma only allows drag → navigate
+      if (l.dest !== 'BACK' && R[l.dest] && R[l.dest] === screenOf(l.node) && trig0.type !== 'AFTER_TIMEOUT') continue; // already on that screen
       if (l.dest === 'BACK') action = { type: 'BACK' };
       else {
         const d = R[l.dest]; if (!d) { miss++; ERR.push('Missing link target: ' + l.dest); continue; }
@@ -951,9 +954,12 @@ function progress(w, pct, col = 'accent/primary', h = 4) {
   const f = F('Progress', w, h, { r: h / 2, fill: '#FFFFFF', fo: 0.14 }); const fi = RECT(Math.max(2, w * pct), h, col, { r: h / 2, name: 'Fill' }); f.appendChild(fi); return f;
 }
 function slider(w, pct) {
-  const s = COMPS['Slider'].createInstance(); s.resize(w, 28);
-  const fill = s.findOne((n) => n.name === 'Fill'); const th = s.findOne((n) => n.name === 'Thumb');
-  if (fill) fill.resize(Math.max(4, w * pct), 6); if (th) th.x = Math.max(0, w * pct - 12); return s;
+  // Built as a plain frame: a component instance's inner layers can't be moved or resized.
+  const f = F('Slider', w, 28, { clip: false });
+  const tr = RECT(w, 6, '#FFFFFF', { fo: 0.16, r: 3, name: 'Track' }); tr.y = 11;
+  const fi = RECT(Math.max(4, w * pct), 6, 'accent/primary', { r: 3, name: 'Fill' }); fi.y = 11;
+  const k = CIRC(24, '#FFFFFF', { name: 'Thumb' }); k.x = Math.max(0, w * pct - 12); k.y = 2; k.effects = [SH(2, 6, 0.35)];
+  add(f, tr, fi, k); return f;
 }
 
 // ---------- phone ----------
@@ -2355,7 +2361,8 @@ async function main() {
   await step('Design system board', buildDesignSystemBoard);
 
   await figma.setCurrentPageAsync(PAGES[0]);
-  for (const n of PAGES[0].children.slice()) if (n.type === 'SECTION' && /^\d\d — /.test(n.name)) n.remove();
+  // Clean previous runs: our sections plus any half-built screens left at page level.
+  for (const n of PAGES[0].children.slice()) if (n.type !== 'SECTION' || /^\d\d — /.test(n.name)) n.remove();
 
   const sCover = Section('00 — Cover', { cols: 1 });
   const sOnb = Section('01 — Welcome & Onboarding', { cols: 8 });

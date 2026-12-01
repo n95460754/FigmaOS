@@ -70,9 +70,12 @@ function progress(w, pct, col = 'accent/primary', h = 4) {
   const f = F('Progress', w, h, { r: h / 2, fill: '#FFFFFF', fo: 0.14 }); const fi = RECT(Math.max(2, w * pct), h, col, { r: h / 2, name: 'Fill' }); f.appendChild(fi); return f;
 }
 function slider(w, pct) {
-  const s = COMPS['Slider'].createInstance(); s.resize(w, 28);
-  const fill = s.findOne((n) => n.name === 'Fill'); const th = s.findOne((n) => n.name === 'Thumb');
-  if (fill) fill.resize(Math.max(4, w * pct), 6); if (th) th.x = Math.max(0, w * pct - 12); return s;
+  // Built as a plain frame: a component instance's inner layers can't be moved or resized.
+  const f = F('Slider', w, 28, { clip: false });
+  const tr = RECT(w, 6, '#FFFFFF', { fo: 0.16, r: 3, name: 'Track' }); tr.y = 11;
+  const fi = RECT(Math.max(4, w * pct), 6, 'accent/primary', { r: 3, name: 'Fill' }); fi.y = 11;
+  const k = CIRC(24, '#FFFFFF', { name: 'Thumb' }); k.x = Math.max(0, w * pct - 12); k.y = 2; k.effects = [SH(2, 6, 0.35)];
+  add(f, tr, fi, k); return f;
 }
 
 // ---------- phone ----------
