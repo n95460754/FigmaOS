@@ -109,7 +109,7 @@ async function appClock() {
     { title: '9:00', sub: 'Weekend · Sat, Sun', trail: toggle(false), bold: true },
     { title: '21:30', sub: 'Pack the school bag', trail: toggle(true), bold: true },
   ]); content.appendChild(al); fillW(al);
-  for (const t of al.findAll((n) => n.type === 'TEXT' && n.parent.name === 'Text' && /^\d/.test(n.characters))) { t.fontSize = 30; }
+  for (const t of al.findAll((n) => n.type === 'TEXT' && n.parent.name === 'Text' && '0123456789'.indexOf(n.characters.charAt(0)) >= 0)) { t.fontSize = 30; }
   capHeight(content, top); await phoneDone(f); return f;
 }
 async function appClockTimer() {

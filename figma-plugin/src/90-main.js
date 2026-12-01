@@ -20,7 +20,7 @@ async function main() {
 
   await figma.setCurrentPageAsync(PAGES[0]);
   // Clean previous runs: our sections plus any half-built screens left at page level.
-  for (const n of PAGES[0].children.slice()) if (n.type !== 'SECTION' || /^\d\d — /.test(n.name)) n.remove();
+  for (const n of PAGES[0].children.slice()) if (n.type !== 'SECTION' || n.name.indexOf(' — ') === 2) n.remove();
 
   const sCover = Section('00 — Cover', { cols: 1 });
   const sOnb = Section('01 — Welcome & Onboarding', { cols: 8 });

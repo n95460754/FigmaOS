@@ -68,7 +68,8 @@ const FONT_REPORT = [];
 const SANS = ['Inter', 'Geist', 'Roboto', 'Ubuntu', 'Noto Sans', 'Open Sans', 'Cantarell', 'DejaVu Sans', 'Liberation Sans', 'Arial'];
 const MONO = ['JetBrains Mono', 'Ubuntu Mono', 'DejaVu Sans Mono', 'Noto Sans Mono', 'Roboto Mono', 'Liberation Mono', 'Courier New'];
 const WEIGHT = { thin: 100, extralight: 200, light: 300, regular: 400, book: 400, normal: 400, medium: 500, semibold: 600, demibold: 600, bold: 700, extrabold: 800, black: 900 };
-const wOf = (style) => { const k = style.toLowerCase().replace(/[\s-]/g, '').replace('italic', ''); return WEIGHT[k] || (k === '' ? 400 : 400); };
+const isItalic = (s) => { const l = s.toLowerCase(); return l.indexOf('italic') >= 0 || l.indexOf('oblique') >= 0; };
+const wOf = (style) => { const k = style.toLowerCase().split(' ').join('').split('-').join('').replace('italic', ''); return WEIGHT[k] || (k === '' ? 400 : 400); };
 let AVAIL = null;
 let LAST_FONT_ERR = '';
 async function tryLoad(fn) { try { await figma.loadFontAsync(fn); return true; } catch (e) { LAST_FONT_ERR = (e && e.message) || String(e); return false; } }
@@ -77,12 +78,12 @@ async function resolveFont(family, style) {
   if (!AVAIL) { try { AVAIL = await figma.listAvailableFontsAsync(); } catch (e) { AVAIL = []; } }
   const want = wOf(style); const list = (family === 'JetBrains Mono' ? MONO : SANS).concat(family === 'JetBrains Mono' ? SANS : []);
   for (const fam of list) {
-    const styles = AVAIL.filter((f) => f.fontName.family === fam && !/italic|oblique/i.test(f.fontName.style)).map((f) => f.fontName.style);
+    const styles = AVAIL.filter((f) => f.fontName.family === fam && !isItalic(f.fontName.style)).map((f) => f.fontName.style);
     if (!styles.length) continue;
     styles.sort((x, y) => Math.abs(wOf(x) - want) - Math.abs(wOf(y) - want));
     for (const st of styles.slice(0, 3)) if (await tryLoad({ family: fam, style: st })) return { family: fam, style: st };
   }
-  for (const f of AVAIL.slice(0, 80)) if (!/italic/i.test(f.fontName.style) && await tryLoad(f.fontName)) return f.fontName;
+  for (const f of AVAIL.slice(0, 80)) if (!isItalic(f.fontName.style) && await tryLoad(f.fontName)) return f.fontName;
   const sample = AVAIL.slice(0, 4).map((f) => f.fontName.family + ' ' + f.fontName.style).join(', ');
   throw new Error(`No usable fonts. Figma lists ${AVAIL.length} font(s)${sample ? ' (' + sample + ')' : ''}. Last error: ${LAST_FONT_ERR}`);
 }

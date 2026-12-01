@@ -69,7 +69,8 @@ const FONT_REPORT = [];
 const SANS = ['Inter', 'Geist', 'Roboto', 'Ubuntu', 'Noto Sans', 'Open Sans', 'Cantarell', 'DejaVu Sans', 'Liberation Sans', 'Arial'];
 const MONO = ['JetBrains Mono', 'Ubuntu Mono', 'DejaVu Sans Mono', 'Noto Sans Mono', 'Roboto Mono', 'Liberation Mono', 'Courier New'];
 const WEIGHT = { thin: 100, extralight: 200, light: 300, regular: 400, book: 400, normal: 400, medium: 500, semibold: 600, demibold: 600, bold: 700, extrabold: 800, black: 900 };
-const wOf = (style) => { const k = style.toLowerCase().replace(/[\s-]/g, '').replace('italic', ''); return WEIGHT[k] || (k === '' ? 400 : 400); };
+const isItalic = (s) => { const l = s.toLowerCase(); return l.indexOf('italic') >= 0 || l.indexOf('oblique') >= 0; };
+const wOf = (style) => { const k = style.toLowerCase().split(' ').join('').split('-').join('').replace('italic', ''); return WEIGHT[k] || (k === '' ? 400 : 400); };
 let AVAIL = null;
 let LAST_FONT_ERR = '';
 async function tryLoad(fn) { try { await figma.loadFontAsync(fn); return true; } catch (e) { LAST_FONT_ERR = (e && e.message) || String(e); return false; } }
@@ -78,12 +79,12 @@ async function resolveFont(family, style) {
   if (!AVAIL) { try { AVAIL = await figma.listAvailableFontsAsync(); } catch (e) { AVAIL = []; } }
   const want = wOf(style); const list = (family === 'JetBrains Mono' ? MONO : SANS).concat(family === 'JetBrains Mono' ? SANS : []);
   for (const fam of list) {
-    const styles = AVAIL.filter((f) => f.fontName.family === fam && !/italic|oblique/i.test(f.fontName.style)).map((f) => f.fontName.style);
+    const styles = AVAIL.filter((f) => f.fontName.family === fam && !isItalic(f.fontName.style)).map((f) => f.fontName.style);
     if (!styles.length) continue;
     styles.sort((x, y) => Math.abs(wOf(x) - want) - Math.abs(wOf(y) - want));
     for (const st of styles.slice(0, 3)) if (await tryLoad({ family: fam, style: st })) return { family: fam, style: st };
   }
-  for (const f of AVAIL.slice(0, 80)) if (!/italic/i.test(f.fontName.style) && await tryLoad(f.fontName)) return f.fontName;
+  for (const f of AVAIL.slice(0, 80)) if (!isItalic(f.fontName.style) && await tryLoad(f.fontName)) return f.fontName;
   const sample = AVAIL.slice(0, 4).map((f) => f.fontName.family + ' ' + f.fontName.style).join(', ');
   throw new Error(`No usable fonts. Figma lists ${AVAIL.length} font(s)${sample ? ' (' + sample + ')' : ''}. Last error: ${LAST_FONT_ERR}`);
 }
@@ -1940,7 +1941,7 @@ async function appClock() {
     { title: '9:00', sub: 'Weekend · Sat, Sun', trail: toggle(false), bold: true },
     { title: '21:30', sub: 'Pack the school bag', trail: toggle(true), bold: true },
   ]); content.appendChild(al); fillW(al);
-  for (const t of al.findAll((n) => n.type === 'TEXT' && n.parent.name === 'Text' && /^\d/.test(n.characters))) { t.fontSize = 30; }
+  for (const t of al.findAll((n) => n.type === 'TEXT' && n.parent.name === 'Text' && '0123456789'.indexOf(n.characters.charAt(0)) >= 0)) { t.fontSize = 30; }
   capHeight(content, top); await phoneDone(f); return f;
 }
 async function appClockTimer() {
@@ -2363,7 +2364,7 @@ async function main() {
 
   await figma.setCurrentPageAsync(PAGES[0]);
   // Clean previous runs: our sections plus any half-built screens left at page level.
-  for (const n of PAGES[0].children.slice()) if (n.type !== 'SECTION' || /^\d\d — /.test(n.name)) n.remove();
+  for (const n of PAGES[0].children.slice()) if (n.type !== 'SECTION' || n.name.indexOf(' — ') === 2) n.remove();
 
   const sCover = Section('00 — Cover', { cols: 1 });
   const sOnb = Section('01 — Welcome & Onboarding', { cols: 8 });
