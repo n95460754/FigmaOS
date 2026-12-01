@@ -70,7 +70,8 @@ const MONO = ['JetBrains Mono', 'Ubuntu Mono', 'DejaVu Sans Mono', 'Noto Sans Mo
 const WEIGHT = { thin: 100, extralight: 200, light: 300, regular: 400, book: 400, normal: 400, medium: 500, semibold: 600, demibold: 600, bold: 700, extrabold: 800, black: 900 };
 const wOf = (style) => { const k = style.toLowerCase().replace(/[\s-]/g, '').replace('italic', ''); return WEIGHT[k] || (k === '' ? 400 : 400); };
 let AVAIL = null;
-async function tryLoad(fn) { try { await figma.loadFontAsync(fn); return true; } catch (e) { return false; } }
+let LAST_FONT_ERR = '';
+async function tryLoad(fn) { try { await figma.loadFontAsync(fn); return true; } catch (e) { LAST_FONT_ERR = (e && e.message) || String(e); return false; } }
 async function resolveFont(family, style) {
   if (await tryLoad({ family, style })) return { family, style };
   if (!AVAIL) { try { AVAIL = await figma.listAvailableFontsAsync(); } catch (e) { AVAIL = []; } }
@@ -82,7 +83,8 @@ async function resolveFont(family, style) {
     for (const st of styles.slice(0, 3)) if (await tryLoad({ family: fam, style: st })) return { family: fam, style: st };
   }
   for (const f of AVAIL.slice(0, 80)) if (!/italic/i.test(f.fontName.style) && await tryLoad(f.fontName)) return f.fontName;
-  throw new Error('No usable fonts found on this computer');
+  const sample = AVAIL.slice(0, 4).map((f) => f.fontName.family + ' ' + f.fontName.style).join(', ');
+  throw new Error(`No usable fonts. Figma lists ${AVAIL.length} font(s)${sample ? ' (' + sample + ')' : ''}. Last error: ${LAST_FONT_ERR}`);
 }
 async function loadFonts() {
   const want = [['Inter', 'Regular'], ['Inter', 'Medium'], ['Inter', 'Semi Bold'], ['Inter', 'Bold'], ['Inter', 'Light'],
