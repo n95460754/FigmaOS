@@ -1,14 +1,6 @@
 // ============================================================================
 // Component library (page "Design System · Components · Icons", section 10).
 // ============================================================================
-const APPS = [
-  ['Files', 'folder', '#60A5FA', '#1D4ED8'], ['Browser', 'globe', '#22D3EE', '#2563EB'], ['Settings', 'settings', '#9CA3AF', '#374151'],
-  ['Notes', 'notes', '#FDE047', '#F59E0B'], ['Calendar', 'calendar', '#FB7185', '#E11D48'], ['Music', 'music', '#F472B6', '#7C3AED'],
-  ['Photos', 'image', '#FDBA74', '#EC4899'], ['Terminal', 'terminal', '#334155', '#0B0C10'], ['AI', 'sparkles', '#A78BFA', '#06B6D4'],
-  ['App Store', 'bag', '#60A5FA', '#7C3AED'], ['Calculator', 'calculator', '#FDBA74', '#EA580C'], ['Clock', 'clock', '#4B5563', '#111827'],
-  ['Weather', 'weather', '#7DD3FC', '#2563EB'], ['Contacts', 'users', '#D4D4D8', '#52525B'], ['Messages', 'message', '#4ADE80', '#15803D'],
-  ['Camera', 'camera', '#6B7280', '#1F2937'],
-];
 const WALL_STYLES = {
   Aurora: { base: '#07080D', blobs: [[900, 700, -150, -250, '#3B82F6', 0.55], [800, 800, 700, 50, '#8B5CF6', 0.5], [650, 520, 250, 520, '#06B6D4', 0.35], [520, 520, 1080, -160, '#EC4899', 0.32]] },
   Nebula: { base: '#0A0612', blobs: [[1000, 800, -200, 200, '#7C3AED', 0.55], [700, 700, 800, -200, '#EC4899', 0.45], [600, 600, 500, 450, '#F97316', 0.22], [500, 500, 1100, 500, '#3B82F6', 0.35]] },
@@ -287,74 +279,3 @@ async function ensureChromeComponents(sec, toComp, setBox, place, lbl) {
   }
 }
 
-// Repairs for the first MCP-built pass (empty spacers that hug to 100px, lost opacities).
-async function repairComponents() {
-  let n = 0;
-  for (const f of PAGES[1].findAllWithCriteria({ types: ['FRAME'] })) {
-    if (f.children.length === 0 && f.layoutMode !== 'NONE' && f.parent && f.parent.layoutMode && f.parent.layoutMode !== 'NONE' && f.name !== 'Sensor Island') {
-      try {
-        if (f.parent.layoutMode === 'HORIZONTAL') { f.resize(f.width, 1); f.layoutSizingHorizontal = 'FILL'; } else { f.resize(1, f.height); f.layoutSizingVertical = 'FILL'; }
-        if (f.name === 'Group') f.name = 'Spacer'; n++;
-      } catch (e) {}
-    }
-  }
-  const fixOp = (node, o) => { if (!node || !node.fills || !node.fills.length) return; const fl = JSON.parse(JSON.stringify(node.fills)); if (fl[0].opacity === 1) { fl[0].opacity = o; node.fills = fl; n++; } };
-  for (const b of PAGES[1].findAll((x) => x.name === 'Icon Badge')) fixOp(b, 0.18);
-  const si = SETS['Sidebar Item']; if (si) fixOp(si.children.find((c) => c.name === 'Selected=true'), 0.18);
-  const cm = COMPS['Context Menu']; if (cm) fixOp(cm.findOne((x) => x.name === 'Item/Open'), 0.9);
-  return n;
-}
-
-// FigmaOS is phone-only: remove the desktop OS pieces built in the first MCP pass.
-const LAPTOP_ONLY = ['Window Control', 'Window Title Bar', 'Menu Bar', 'Dock Item', 'Dock', 'Browser Tab'];
-function removeDesktopOS() {
-  let n = 0;
-  for (const c of PAGES[1].findAllWithCriteria({ types: ['COMPONENT_SET', 'COMPONENT'] })) {
-    if (c.removed) continue;
-    if (LAPTOP_ONLY.includes(c.name) && (c.type === 'COMPONENT_SET' || c.parent.type !== 'COMPONENT_SET')) { c.remove(); n++; }
-  }
-  const wp = PAGES[1].findAllWithCriteria({ types: ['COMPONENT_SET'] }).find((s) => s.name === 'Wallpaper');
-  if (wp) {
-    for (const v of wp.children.slice()) if (v.name.includes('Device=Laptop')) { v.remove(); n++; }
-    let pi = 0; for (const c of wp.children) { c.x = 40 + pi * 430; c.y = 40; pi++; }
-    wp.resizeWithoutConstraints(pi * 430 + 40, 40 + 884);
-  }
-  const ic = IC['laptop']; if (ic) { ic.remove(); delete IC['laptop']; n++; }
-  const dv = V['device']; if (dv) { dv.remove(); delete V['device']; n++; }
-  refreshComponents();
-  return n;
-}
-
-// Phone-only copy for the shared Dialog (the first pass said "Switch to Phone experience?").
-async function retargetDialog() {
-  const d = COMPS['Dialog']; if (!d) return;
-  const defs = d.componentPropertyDefinitions; const upd = {};
-  for (const k of Object.keys(defs)) {
-    if (k.startsWith('Title')) upd[k] = 'Reset network settings?';
-    if (k.startsWith('Body')) upd[k] = 'Wi-Fi passwords and Bluetooth pairings will be removed from this phone. This can’t be undone.';
-  }
-  for (const [k, v] of Object.entries(upd)) d.editComponentProperty(k, { defaultValue: v });
-  const t = d.findOne((n) => n.type === 'TEXT' && n.name === 'Title'); if (t) t.characters = upd[Object.keys(upd).find((k) => k.startsWith('Title'))];
-  const b = d.findOne((n) => n.type === 'TEXT' && n.name === 'Body'); if (b) b.characters = upd[Object.keys(upd).find((k) => k.startsWith('Body'))];
-  const ib = d.findOne((n) => n.name === 'Icon Badge'); const ic = ib && ib.findOne((n) => n.type === 'INSTANCE'); if (ic && IC.wifi) ic.swapComponent(IC.wifi);
-  const ok = d.findOne((n) => n.name === 'Confirm'); if (ok) setText(ok, { Label: 'Reset' });
-}
-
-// Lay the component library out as a tidy grid on a dark section so it reads well on a phone.
-function tidyLibrary() {
-  const page = PAGES[1];
-  const sec = findSection(page, '10 — Components'); const icons = findSection(page, '11 — Icons');
-  if (icons) { icons.fills = [S('#0E0F14')]; icons.x = 0; icons.y = 0; for (const t of icons.findAll((n) => n.type === 'TEXT')) t.fills = [S('#FFFFFF')]; }
-  if (!sec) return;
-  const items = sec.children.filter((n) => n.type !== 'TEXT').sort((a, b) => (b.width * b.height) - (a.width * a.height));
-  const MAXW = 2600, GAP = 80, PAD = 120; let x = PAD, y = PAD + 100, rowH = 0;
-  for (const n of items) {
-    if (x > PAD && x + n.width > MAXW) { x = PAD; y += rowH + GAP; rowH = 0; }
-    n.x = x; n.y = y; x += n.width + GAP; rowH = Math.max(rowH, n.height);
-  }
-  let title = sec.children.find((n) => n.type === 'TEXT' && n.name === 'Section Title');
-  sec.fills = [S('#0E0F14')];
-  sec.resizeWithoutConstraints(Math.max(MAXW, ...items.map((n) => n.x + n.width)) + PAD, y + rowH + PAD);
-  sec.x = (icons ? icons.x + icons.width : 0) + 200; sec.y = 0;
-  return title;
-}

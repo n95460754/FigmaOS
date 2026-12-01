@@ -23,6 +23,17 @@ const SH = (y, b, o, col) => ({ type: 'DROP_SHADOW', color: Object.assign(col ? 
 const BB = (r = 40) => ({ type: 'BACKGROUND_BLUR', radius: r, visible: true });
 const LB = (r = 40) => ({ type: 'LAYER_BLUR', radius: r, visible: true });
 
+// ---------- shared data ----------
+const APPS = [
+  ['Files', 'folder', '#60A5FA', '#1D4ED8'], ['Browser', 'globe', '#22D3EE', '#2563EB'], ['Settings', 'settings', '#9CA3AF', '#374151'],
+  ['Notes', 'notes', '#FDE047', '#F59E0B'], ['Calendar', 'calendar', '#FB7185', '#E11D48'], ['Music', 'music', '#F472B6', '#7C3AED'],
+  ['Photos', 'image', '#FDBA74', '#EC4899'], ['Terminal', 'terminal', '#334155', '#0B0C10'], ['AI', 'sparkles', '#A78BFA', '#06B6D4'],
+  ['App Store', 'bag', '#60A5FA', '#7C3AED'], ['Calculator', 'calculator', '#FDBA74', '#EA580C'], ['Clock', 'clock', '#4B5563', '#111827'],
+  ['Weather', 'weather', '#7DD3FC', '#2563EB'], ['Contacts', 'users', '#D4D4D8', '#52525B'], ['Messages', 'message', '#4ADE80', '#15803D'],
+  ['Camera', 'camera', '#6B7280', '#1F2937'],
+];
+const ACCENTS = [['Blue', '#3B82F6'], ['Purple', '#8B5CF6'], ['Cyan', '#06B6D4'], ['Pink', '#EC4899'], ['Green', '#22C55E'], ['Orange', '#F97316']];
+
 // ---------- registries filled during setup ----------
 let V = {};   // variables by name
 let TS = {};  // text styles by short name
@@ -432,14 +443,6 @@ function refreshComponents() {
 // ============================================================================
 // Component library (page "Design System · Components · Icons", section 10).
 // ============================================================================
-const APPS = [
-  ['Files', 'folder', '#60A5FA', '#1D4ED8'], ['Browser', 'globe', '#22D3EE', '#2563EB'], ['Settings', 'settings', '#9CA3AF', '#374151'],
-  ['Notes', 'notes', '#FDE047', '#F59E0B'], ['Calendar', 'calendar', '#FB7185', '#E11D48'], ['Music', 'music', '#F472B6', '#7C3AED'],
-  ['Photos', 'image', '#FDBA74', '#EC4899'], ['Terminal', 'terminal', '#334155', '#0B0C10'], ['AI', 'sparkles', '#A78BFA', '#06B6D4'],
-  ['App Store', 'bag', '#60A5FA', '#7C3AED'], ['Calculator', 'calculator', '#FDBA74', '#EA580C'], ['Clock', 'clock', '#4B5563', '#111827'],
-  ['Weather', 'weather', '#7DD3FC', '#2563EB'], ['Contacts', 'users', '#D4D4D8', '#52525B'], ['Messages', 'message', '#4ADE80', '#15803D'],
-  ['Camera', 'camera', '#6B7280', '#1F2937'],
-];
 const WALL_STYLES = {
   Aurora: { base: '#07080D', blobs: [[900, 700, -150, -250, '#3B82F6', 0.55], [800, 800, 700, 50, '#8B5CF6', 0.5], [650, 520, 250, 520, '#06B6D4', 0.35], [520, 520, 1080, -160, '#EC4899', 0.32]] },
   Nebula: { base: '#0A0612', blobs: [[1000, 800, -200, 200, '#7C3AED', 0.55], [700, 700, 800, -200, '#EC4899', 0.45], [600, 600, 500, 450, '#F97316', 0.22], [500, 500, 1100, 500, '#3B82F6', 0.35]] },
@@ -718,6 +721,9 @@ async function ensureChromeComponents(sec, toComp, setBox, place, lbl) {
   }
 }
 
+// ============================================================================
+// Maintenance of the library built in the first MCP pass (phone-only cleanup).
+// ============================================================================
 // Repairs for the first MCP-built pass (empty spacers that hug to 100px, lost opacities).
 async function repairComponents() {
   let n = 0;
@@ -904,7 +910,6 @@ function capHeight(content, top, bottomReserve = 34) { if (content.height > 844 
 // Welcome → Appearance → Accent → Wallpaper → Profile → Finish → Lock Screen
 // ============================================================================
 const STEPS = ['Welcome', 'Appearance', 'Accent', 'Wallpaper', 'Profile', 'Finish'];
-const ACCENTS = [['Blue', '#3B82F6'], ['Purple', '#8B5CF6'], ['Cyan', '#06B6D4'], ['Pink', '#EC4899'], ['Green', '#22C55E'], ['Orange', '#F97316']];
 const SETUP = (n) => 'Setup — ' + n;
 
 function progressDots(step) {
@@ -1041,6 +1046,10 @@ const FOLDER_APPS = ['Calculator', 'Terminal', 'Contacts'];
 const PHONE_DOCK = ['Messages', 'Browser', 'Camera', 'Music'];
 
 // ---------- shared phone UI helpers ----------
+function searchField(ph, w = 350) { const s = inst('Search Bar', { State: 'Default' }, { Placeholder: ph }); s.resize(w, 40); const k = s.findOne((n) => n.name === 'Shortcut'); if (k) k.visible = false; s.name = 'Search'; return s; }
+function fileGlyph(ext) { const m = { pdf: ['#EF4444', 'file'], fig: ['#8B5CF6', 'layers'], png: ['#06B6D4', 'image'], mp4: ['#F97316', 'film'], doc: ['#3B82F6', 'notes'], zip: ['#6B7280', 'storage'], dir: ['#3B82F6', 'folder'] }; return m[ext] || m.doc; }
+async function getBtn(label = 'GET') { const b = AL('H', { p: [6, 16], r: 999, fill: '#FFFFFF', fo: 0.12, align: 'CENTER', name: 'Get Button' }); b.appendChild(await T(label, 'Caption Medium', 'accent/primary')); return b; }
+
 function glass(o = {}) {
   const g = AL(o.dir || 'V', Object.assign({ gap: 8, p: 16, r: o.r != null ? o.r : 24, fill: '#FFFFFF', fo: 0.12, stroke: '#FFFFFF', so: 0.16 }, o));
   g.effects = [BB(30)]; return g;
@@ -1300,8 +1309,6 @@ async function buildSearch() {
 // 07 Phone Applications (part A): Files, Browser, Terminal, Calculator,
 // Calendar, Notes, Music, Photos
 // ============================================================================
-function searchField(ph, w = 350) { const s = inst('Search Bar', { State: 'Default' }, { Placeholder: ph }); s.resize(w, 40); const k = s.findOne((n) => n.name === 'Shortcut'); if (k) k.visible = false; s.name = 'Search'; return s; }
-function fileGlyph(ext) { const m = { pdf: ['#EF4444', 'file'], fig: ['#8B5CF6', 'layers'], png: ['#06B6D4', 'image'], mp4: ['#F97316', 'film'], doc: ['#3B82F6', 'notes'], zip: ['#6B7280', 'storage'], dir: ['#3B82F6', 'folder'] }; return m[ext] || m.doc; }
 
 async function appFiles() {
   const { f, content, top } = await phoneApp('Phone/Files', 'Files', { actionIcon: 'more' });
@@ -1611,7 +1618,6 @@ async function appPhotoPreview() {
 // 07 Phone Applications (part B): App Store, AI, Clock, Weather, Contacts,
 // Messages, Camera
 // ============================================================================
-async function getBtn(label = 'GET') { const b = AL('H', { p: [6, 16], r: 999, fill: '#FFFFFF', fo: 0.12, align: 'CENTER', name: 'Get Button' }); b.appendChild(await T(label, 'Caption Medium', 'accent/primary')); return b; }
 
 async function appStore() {
   const { f, content, top } = await phoneApp('Phone/App Store', 'Today', { actionIcon: 'user', gap: 14 });

@@ -2,7 +2,6 @@
 // 07 Phone Applications (part B): App Store, AI, Clock, Weather, Contacts,
 // Messages, Camera
 // ============================================================================
-async function getBtn(label = 'GET') { const b = AL('H', { p: [6, 16], r: 999, fill: '#FFFFFF', fo: 0.12, align: 'CENTER', name: 'Get Button' }); b.appendChild(await T(label, 'Caption Medium', 'accent/primary')); return b; }
 
 async function appStore() {
   const { f, content, top } = await phoneApp('Phone/App Store', 'Today', { actionIcon: 'user', gap: 14 });

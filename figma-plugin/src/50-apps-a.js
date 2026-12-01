@@ -2,8 +2,6 @@
 // 07 Phone Applications (part A): Files, Browser, Terminal, Calculator,
 // Calendar, Notes, Music, Photos
 // ============================================================================
-function searchField(ph, w = 350) { const s = inst('Search Bar', { State: 'Default' }, { Placeholder: ph }); s.resize(w, 40); const k = s.findOne((n) => n.name === 'Shortcut'); if (k) k.visible = false; s.name = 'Search'; return s; }
-function fileGlyph(ext) { const m = { pdf: ['#EF4444', 'file'], fig: ['#8B5CF6', 'layers'], png: ['#06B6D4', 'image'], mp4: ['#F97316', 'film'], doc: ['#3B82F6', 'notes'], zip: ['#6B7280', 'storage'], dir: ['#3B82F6', 'folder'] }; return m[ext] || m.doc; }
 
 async function appFiles() {
   const { f, content, top } = await phoneApp('Phone/Files', 'Files', { actionIcon: 'more' });

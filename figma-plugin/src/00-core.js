@@ -23,6 +23,17 @@ const SH = (y, b, o, col) => ({ type: 'DROP_SHADOW', color: Object.assign(col ? 
 const BB = (r = 40) => ({ type: 'BACKGROUND_BLUR', radius: r, visible: true });
 const LB = (r = 40) => ({ type: 'LAYER_BLUR', radius: r, visible: true });
 
+// ---------- shared data ----------
+const APPS = [
+  ['Files', 'folder', '#60A5FA', '#1D4ED8'], ['Browser', 'globe', '#22D3EE', '#2563EB'], ['Settings', 'settings', '#9CA3AF', '#374151'],
+  ['Notes', 'notes', '#FDE047', '#F59E0B'], ['Calendar', 'calendar', '#FB7185', '#E11D48'], ['Music', 'music', '#F472B6', '#7C3AED'],
+  ['Photos', 'image', '#FDBA74', '#EC4899'], ['Terminal', 'terminal', '#334155', '#0B0C10'], ['AI', 'sparkles', '#A78BFA', '#06B6D4'],
+  ['App Store', 'bag', '#60A5FA', '#7C3AED'], ['Calculator', 'calculator', '#FDBA74', '#EA580C'], ['Clock', 'clock', '#4B5563', '#111827'],
+  ['Weather', 'weather', '#7DD3FC', '#2563EB'], ['Contacts', 'users', '#D4D4D8', '#52525B'], ['Messages', 'message', '#4ADE80', '#15803D'],
+  ['Camera', 'camera', '#6B7280', '#1F2937'],
+];
+const ACCENTS = [['Blue', '#3B82F6'], ['Purple', '#8B5CF6'], ['Cyan', '#06B6D4'], ['Pink', '#EC4899'], ['Green', '#22C55E'], ['Orange', '#F97316']];
+
 // ---------- registries filled during setup ----------
 let V = {};   // variables by name
 let TS = {};  // text styles by short name

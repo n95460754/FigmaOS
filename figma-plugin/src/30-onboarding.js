@@ -3,7 +3,6 @@
 // Welcome → Appearance → Accent → Wallpaper → Profile → Finish → Lock Screen
 // ============================================================================
 const STEPS = ['Welcome', 'Appearance', 'Accent', 'Wallpaper', 'Profile', 'Finish'];
-const ACCENTS = [['Blue', '#3B82F6'], ['Purple', '#8B5CF6'], ['Cyan', '#06B6D4'], ['Pink', '#EC4899'], ['Green', '#22C55E'], ['Orange', '#F97316']];
 const SETUP = (n) => 'Setup — ' + n;
 
 function progressDots(step) {

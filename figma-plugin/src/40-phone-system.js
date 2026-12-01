@@ -6,6 +6,10 @@ const FOLDER_APPS = ['Calculator', 'Terminal', 'Contacts'];
 const PHONE_DOCK = ['Messages', 'Browser', 'Camera', 'Music'];
 
 // ---------- shared phone UI helpers ----------
+function searchField(ph, w = 350) { const s = inst('Search Bar', { State: 'Default' }, { Placeholder: ph }); s.resize(w, 40); const k = s.findOne((n) => n.name === 'Shortcut'); if (k) k.visible = false; s.name = 'Search'; return s; }
+function fileGlyph(ext) { const m = { pdf: ['#EF4444', 'file'], fig: ['#8B5CF6', 'layers'], png: ['#06B6D4', 'image'], mp4: ['#F97316', 'film'], doc: ['#3B82F6', 'notes'], zip: ['#6B7280', 'storage'], dir: ['#3B82F6', 'folder'] }; return m[ext] || m.doc; }
+async function getBtn(label = 'GET') { const b = AL('H', { p: [6, 16], r: 999, fill: '#FFFFFF', fo: 0.12, align: 'CENTER', name: 'Get Button' }); b.appendChild(await T(label, 'Caption Medium', 'accent/primary')); return b; }
+
 function glass(o = {}) {
   const g = AL(o.dir || 'V', Object.assign({ gap: 8, p: 16, r: o.r != null ? o.r : 24, fill: '#FFFFFF', fo: 0.12, stroke: '#FFFFFF', so: 0.16 }, o));
   g.effects = [BB(30)]; return g;
