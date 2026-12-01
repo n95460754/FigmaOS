@@ -73,8 +73,13 @@ async function T(txt, st = 'Body', col = '#FFFFFF', o = {}) {
 }
 
 // ---------- layout ----------
+// Polyfill for older Figma builds without figma.createAutoLayout()
+function newAutoLayout(dir) {
+  if (typeof figma.createAutoLayout === 'function') return figma.createAutoLayout(dir);
+  const f = figma.createFrame(); f.layoutMode = dir; f.primaryAxisSizingMode = 'AUTO'; f.counterAxisSizingMode = 'AUTO'; f.fills = []; return f;
+}
 function AL(dir = 'H', o = {}) {
-  const f = figma.createAutoLayout(dir === 'V' ? 'VERTICAL' : 'HORIZONTAL');
+  const f = newAutoLayout(dir === 'V' ? 'VERTICAL' : 'HORIZONTAL');
   f.fills = []; f.name = o.name || 'Group';
   if (o.gap != null) f.itemSpacing = o.gap;
   if (o.p != null) {
@@ -105,6 +110,7 @@ function F(name, w, h, o = {}) {
   if (o.effects) f.effects = o.effects;
   return f;
 }
+const addTo = (p, n) => { p.appendChild(n); return n; };
 const add = (p, ...cs) => { for (const c of cs) if (c) p.appendChild(c); return p; };
 // put node into parent at absolute x,y (works for auto-layout parents too)
 function at(p, n, x, y) {
