@@ -29,7 +29,7 @@ async function main() {
   const sApps = Section('07 — Phone Applications', { cols: 8 });
   const sSet = Section('09 — Settings & Personalization', { cols: 7 });
 
-  await step('Onboarding', async () => { sOnb.add(await buildStart()); for (const f of await buildBootAll()) sOnb.add(f); sOnb.add(await buildWelcome()); for (const f of await buildSetup()) sOnb.add(f); });
+  await step('Onboarding', async () => { for (const f of await buildBootAll()) sOnb.add(f); sOnb.add(await buildStart()); sOnb.add(await buildWelcome()); for (const f of await buildSetup()) sOnb.add(f); });
   await step('Lock & Home', async () => { sHome.add(await buildLock()); sHome.add(await buildLock(true)); sHome.add(await buildHome()); sHome.add(await buildFolder()); sHome.add(await buildSearch()); sHome.add(await buildHome('Phone/Home — Light', { th: 'light' })); });
   await step('Control Center', async () => { sCC.add(await buildControlCenter()); sCC.add(await buildNotifications()); });
   const apps = [
@@ -52,7 +52,7 @@ async function main() {
   let linkStats = { ok: 0, miss: 0 };
   await step('Prototype links', async () => { linkStats = await applyLinks(); });
   await step('Flow starting points', async () => {
-    const fp = [['1 · Start', 'Start'], ['2 · Phone', 'Phone/Lock'], ['3 · Personalization', 'Phone/Settings'], ['4 · Apps', 'Phone/Home']].filter(([, k]) => R[k]);
+    const fp = [['1 · Boot', 'Boot'], ['2 · Phone', 'Phone/Lock'], ['3 · Personalization', 'Phone/Settings'], ['4 · Apps', 'Phone/Home']].filter(([, k]) => R[k]);
     PAGES[0].flowStartingPoints = fp.map(([name, k]) => ({ nodeId: R[k].id, name }));
   });
 

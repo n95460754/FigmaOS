@@ -51,7 +51,7 @@ async function buildStart() {
   const f = F('Start', 390, 844, { fill: LG(['#05070F', '#0A1A3F'], 'v') }); reg(f);
   const g1 = CIRC(420, '#2563EB', { fo: 0.55, name: 'Glow' }); g1.effects = [LB(120)]; at(f, g1, -15, 640);
   const g2 = CIRC(260, '#8B5CF6', { fo: 0.35, name: 'Glow 2' }); g2.effects = [LB(100)]; at(f, g2, 200, -60);
-  const restart = AL('H', { w: 40, h: 40, r: 999, align: 'CENTER', justify: 'CENTER', stroke: '#FFFFFF', so: 0.25, name: 'Restart' }); restart.appendChild(icon('refresh', 18, '#FFFFFF')); at(f, restart, 22, 58); link(restart, 'Start', { tr: TR.dissolve });
+  const restart = AL('H', { w: 40, h: 40, r: 999, align: 'CENTER', justify: 'CENTER', stroke: '#FFFFFF', so: 0.25, name: 'Restart' }); restart.appendChild(icon('refresh', 18, '#FFFFFF')); at(f, restart, 22, 58); link(restart, 'Boot', { tr: TR.dissolve });
   const col = AL('V', { gap: 14, w: 390, p: [0, 26], align: 'CENTER', name: 'Intro' });
   const lg = COMPS['FigmaOS Logo'].createInstance(); lg.rescale(2.6); col.appendChild(lg);
   col.appendChild(await T('FigmaOS', 'Display', '#FFFFFF', { size: 46, ls: -3 }));
@@ -67,7 +67,7 @@ async function buildStart() {
   const start = AL('H', { w: 338, h: 60, r: 22, align: 'CENTER', justify: 'CENTER', fill: LG(['#1D4ED8', '#2563EB', '#60A5FA'], 'h'), stroke: '#FFFFFF', so: 0.25, name: 'Start Button' });
   liquid(start, { light: 0.8, depth: 14 }, [SH(0, 40, 0.7, '#2563EB')]);
   start.appendChild(await T('Start', 'Heading 3', '#FFFFFF')); at(f, start, 26, 844 - 104);
-  link(start, 'Boot', { tr: TR.dissolve });
+  link(start, 'Welcome', { tr: TR.pushL });
   at(f, await T('FigmaOS 1.0 · made by Alex', 'Small', '#FFFFFF', { op: 0.4, w: 390, align: 'CENTER' }), 0, 844 - 30);
   return f;
 }
@@ -91,9 +91,9 @@ async function buildBoot(i = 0) {
   const wm = await T('FigmaOS', 'Display', '#FFFFFF', { size: 40, ls: -2, name: 'Wordmark', w: 390, align: 'CENTER' }); wm.opacity = k.word; at(f, wm, 0, 440 + (1 - k.word) * 16);
   const bar = F('Progress', 140, 4, { r: 2, fill: '#FFFFFF', fo: k.bar ? 0.15 : 0 }); const fill = RECT(Math.max(1, 140 * k.bar), 4, '#93C5FD', { r: 2, name: 'Fill' }); bar.appendChild(fill); at(f, bar, 125, 680);
   const ver = await T('1.0 “Aurora”', 'Caption', '#FFFFFF', { op: 0.5, w: 390, align: 'CENTER', name: 'Version' }); ver.opacity = k.word; at(f, ver, 0, 790);
-  const next = i < BOOT.length - 1 ? 'Boot — ' + (i + 2) : 'Welcome';
+  const next = i < BOOT.length - 1 ? 'Boot — ' + (i + 2) : 'Start';
   link(f, next, { trigger: { type: 'AFTER_TIMEOUT', timeout: k.t }, tr: i < BOOT.length - 1 ? { type: 'SMART_ANIMATE', easing: { type: 'EASE_IN_AND_OUT' }, duration: k.t } : TR.dissolve });
-  if (i === BOOT.length - 1) link(f, 'Welcome', { tr: TR.dissolve });
+  if (i === BOOT.length - 1) link(f, 'Start', { tr: TR.dissolve });
   return f;
 }
 async function buildBootAll() { const out = []; for (let i = 0; i < BOOT.length; i++) out.push(await buildBoot(i)); return out; }
