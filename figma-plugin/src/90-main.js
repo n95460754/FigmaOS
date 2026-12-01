@@ -21,13 +21,13 @@ async function main() {
   for (const n of PAGES[0].children.slice()) if (n.type === 'SECTION' && /^\d\d — /.test(n.name)) n.remove();
 
   const sCover = Section('00 — Cover', { cols: 1 });
-  const sOnb = Section('01 — Welcome & Onboarding', { cols: 7 });
+  const sOnb = Section('01 — Welcome & Onboarding', { cols: 8 });
   const sHome = Section('06 — Phone Home Screen', { cols: 8 });
   const sCC = Section('08 — Control Center & Notifications', { cols: 4 });
   const sApps = Section('07 — Phone Applications', { cols: 8 });
   const sSet = Section('09 — Settings & Personalization', { cols: 7 });
 
-  await step('Onboarding', async () => { sOnb.add(await buildBoot()); sOnb.add(await buildWelcome()); for (const f of await buildSetup()) sOnb.add(f); });
+  await step('Onboarding', async () => { sOnb.add(await buildStart()); sOnb.add(await buildBoot()); sOnb.add(await buildWelcome()); for (const f of await buildSetup()) sOnb.add(f); });
   await step('Lock & Home', async () => { sHome.add(await buildLock()); sHome.add(await buildLock(true)); sHome.add(await buildHome()); sHome.add(await buildFolder()); sHome.add(await buildSearch()); sHome.add(await buildHome('Phone/Home — Light', { th: 'light' })); });
   await step('Control Center', async () => { sCC.add(await buildControlCenter()); sCC.add(await buildNotifications()); });
   const apps = [
@@ -50,7 +50,7 @@ async function main() {
   let linkStats = { ok: 0, miss: 0 };
   await step('Prototype links', async () => { linkStats = await applyLinks(); });
   await step('Flow starting points', async () => {
-    const fp = [['1 · First boot', 'Boot'], ['2 · Phone', 'Phone/Lock'], ['3 · Personalization', 'Phone/Settings'], ['4 · Apps', 'Phone/Home']].filter(([, k]) => R[k]);
+    const fp = [['1 · Start', 'Start'], ['2 · Phone', 'Phone/Lock'], ['3 · Personalization', 'Phone/Settings'], ['4 · Apps', 'Phone/Home']].filter(([, k]) => R[k]);
     PAGES[0].flowStartingPoints = fp.map(([name, k]) => ({ nodeId: R[k].id, name }));
   });
 

@@ -65,7 +65,7 @@ async function buildDocsPage3() {
   const sF = figma.createSection(); sF.name = '13 — Prototypes'; page.appendChild(sF);
   const flows = AL('V', { gap: 40, name: 'Flow Map' });
   const fl = [
-    ['Flow 1 — First boot', ['Boot', 'Welcome', 'Appearance', 'Accent', 'Wallpaper', 'Profile', 'Finish', 'Lock Screen']],
+    ['Flow 1 — First boot', ['Start', 'Boot', 'Welcome', 'Appearance', 'Accent', 'Wallpaper', 'Profile', 'Finish', 'Lock Screen']],
     ['Flow 2 — Phone', ['Lock Screen', 'Home', 'App (e.g. Notes)', 'Notes Editor', 'Control Center', 'Notifications', 'App Switcher']],
     ['Flow 3 — Personalization', ['Settings', 'Appearance', 'Light', 'Appearance (Light)', 'Home — Light']],
     ['Flow 4 — Everyday apps', ['Home', 'Messages', 'Chat', 'Contact', 'Back']],

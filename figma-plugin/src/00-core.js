@@ -21,6 +21,13 @@ const LG = (cols, dir = 'd', ops) => ({
 });
 const SH = (y, b, o, col) => ({ type: 'DROP_SHADOW', color: Object.assign(col ? H(col) : { r: 0, g: 0, b: 0 }, { a: o }), offset: { x: 0, y }, radius: b, spread: 0, visible: true, blendMode: 'NORMAL' });
 const BB = (r = 40) => ({ type: 'BACKGROUND_BLUR', radius: r, visible: true });
+// Liquid Glass: real Figma glass (refraction + specular light). Falls back to background blur.
+const GLASS = (o = {}) => ({ type: 'GLASS', visible: true, lightIntensity: o.light != null ? o.light : 0.55, lightAngle: o.angle != null ? o.angle : -45, refraction: o.refraction != null ? o.refraction : 0.55, depth: o.depth || 18, dispersion: o.dispersion != null ? o.dispersion : 0.25, radius: o.frost != null ? o.frost : 6 });
+let GLASS_OK = true;
+function liquid(node, o = {}, extra = []) {
+  if (GLASS_OK) { try { node.effects = [GLASS(o), ...extra]; return node; } catch (e) { GLASS_OK = false; } }
+  node.effects = [BB(o.blur || 30), ...extra]; return node;
+}
 const LB = (r = 40) => ({ type: 'LAYER_BLUR', radius: r, visible: true });
 
 // ---------- shared data ----------

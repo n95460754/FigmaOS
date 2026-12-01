@@ -12,7 +12,7 @@ async function getBtn(label = 'GET') { const b = AL('H', { p: [6, 16], r: 999, f
 
 function glass(o = {}) {
   const g = AL(o.dir || 'V', Object.assign({ gap: 8, p: 16, r: o.r != null ? o.r : 24, fill: '#FFFFFF', fo: 0.12, stroke: '#FFFFFF', so: 0.16 }, o));
-  g.effects = [BB(30)]; return g;
+  liquid(g, { depth: o.depth || 18 }); return g;
 }
 async function appTile(app, o = {}) {
   const t = AL('V', { gap: 6, w: o.w || 80, align: 'CENTER', name: 'App/' + app });
@@ -60,7 +60,7 @@ async function tabBar(f, tabs, active) {
 }
 async function bigButton(ic, o = {}) {
   const b = AL('H', { w: o.size || 50, h: o.size || 50, r: 999, align: 'CENTER', justify: 'CENTER', fill: o.fill || '#FFFFFF', fo: o.fo != null ? o.fo : 0.16, name: o.name || 'Round Button/' + ic });
-  if (o.blur !== false) b.effects = [BB(20)]; b.appendChild(icon(ic, (o.size || 50) * 0.42, o.col || '#FFFFFF')); return b;
+  if (o.blur !== false) liquid(b, { depth: 12, frost: 4 }); b.appendChild(icon(ic, (o.size || 50) * 0.42, o.col || '#FFFFFF')); return b;
 }
 
 // ---------- Lock screen ----------
@@ -161,14 +161,14 @@ async function buildFolder() {
 // ---------- Control Center ----------
 async function ccSquare(ic, label, on, o = {}) {
   const t = AL('V', { gap: 6, p: 12, w: o.w || 80, h: o.h || 80, r: 22, justify: 'SPACE_BETWEEN', fill: on ? (o.onCol || '#FFFFFF') : '#FFFFFF', fo: on ? (o.onCol ? 1 : 0.92) : 0.14, name: 'CC/' + label });
-  t.effects = [BB(30)];
+  liquid(t, { depth: 14 });
   t.appendChild(icon(ic, 22, on ? (o.onCol ? '#FFFFFF' : '#0E1016') : '#FFFFFF'));
   t.appendChild(await T(label, 'Small', on ? (o.onCol ? '#FFFFFF' : '#0E1016') : '#FFFFFF', { size: 10.5 }));
   if (o.to) link(t, o.to, { tr: TR.smart });
   return t;
 }
 async function vSlider(ic, pct, label) {
-  const f = F('CC Slider/' + label, 80, 172, { r: 24, fill: '#FFFFFF', fo: 0.14 }); f.effects = [BB(30)];
+  const f = F('CC Slider/' + label, 80, 172, { r: 24, fill: '#FFFFFF', fo: 0.14 }); liquid(f, { depth: 16 });
   const fill = RECT(80, 172 * pct, '#FFFFFF', { fo: 0.95, name: 'Level' }); f.appendChild(fill); fill.y = 172 * (1 - pct);
   const i = icon(ic, 24, '#0E1016'); f.appendChild(i); i.x = 28; i.y = 172 - 40;
   return f;

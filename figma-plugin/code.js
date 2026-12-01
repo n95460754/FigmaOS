@@ -21,6 +21,13 @@ const LG = (cols, dir = 'd', ops) => ({
 });
 const SH = (y, b, o, col) => ({ type: 'DROP_SHADOW', color: Object.assign(col ? H(col) : { r: 0, g: 0, b: 0 }, { a: o }), offset: { x: 0, y }, radius: b, spread: 0, visible: true, blendMode: 'NORMAL' });
 const BB = (r = 40) => ({ type: 'BACKGROUND_BLUR', radius: r, visible: true });
+// Liquid Glass: real Figma glass (refraction + specular light). Falls back to background blur.
+const GLASS = (o = {}) => ({ type: 'GLASS', visible: true, lightIntensity: o.light != null ? o.light : 0.55, lightAngle: o.angle != null ? o.angle : -45, refraction: o.refraction != null ? o.refraction : 0.55, depth: o.depth || 18, dispersion: o.dispersion != null ? o.dispersion : 0.25, radius: o.frost != null ? o.frost : 6 });
+let GLASS_OK = true;
+function liquid(node, o = {}, extra = []) {
+  if (GLASS_OK) { try { node.effects = [GLASS(o), ...extra]; return node; } catch (e) { GLASS_OK = false; } }
+  node.effects = [BB(o.blur || 30), ...extra]; return node;
+}
 const LB = (r = 40) => ({ type: 'LAYER_BLUR', radius: r, visible: true });
 
 // ---------- shared data ----------
@@ -971,6 +978,32 @@ function miniPhone(style = 'Aurora', h = 180) {
   return g;
 }
 
+// Start screen: what people see first when they open the shared prototype link.
+async function buildStart() {
+  const f = F('Start', 390, 844, { fill: LG(['#05070F', '#0A1A3F'], 'v') }); reg(f);
+  const g1 = CIRC(420, '#2563EB', { fo: 0.55, name: 'Glow' }); g1.effects = [LB(120)]; at(f, g1, -15, 640);
+  const g2 = CIRC(260, '#8B5CF6', { fo: 0.35, name: 'Glow 2' }); g2.effects = [LB(100)]; at(f, g2, 200, -60);
+  const restart = AL('H', { w: 40, h: 40, r: 999, align: 'CENTER', justify: 'CENTER', stroke: '#FFFFFF', so: 0.25, name: 'Restart' }); restart.appendChild(icon('refresh', 18, '#FFFFFF')); at(f, restart, 22, 58); link(restart, 'Start', { tr: TR.dissolve });
+  const col = AL('V', { gap: 14, w: 390, p: [0, 26], align: 'CENTER', name: 'Intro' });
+  const lg = COMPS['FigmaOS Logo'].createInstance(); lg.rescale(2.6); col.appendChild(lg);
+  col.appendChild(await T('FigmaOS', 'Display', '#FFFFFF', { size: 46, ls: -3 }));
+  col.appendChild(await T('A next-generation phone OS, built entirely in Figma.', 'Body', '#FFFFFF', { op: 0.72, align: 'CENTER', w: 300 }));
+  const tip = AL('H', { gap: 12, p: 14, r: 20, w: 338, align: 'CENTER', fill: '#FFFFFF', fo: 0.08, stroke: '#FFFFFF', so: 0.14, name: 'Open in Figma' }); liquid(tip);
+  const tt = AL('V', { gap: 2 }); add(tt, await T('Best in the Figma app', 'Body Strong', '#FFFFFF'), await T('Open this link in Figma on your phone for full-screen gestures.', 'Caption', '#FFFFFF', { op: 0.7, w: 250 }));
+  add(tip, tile('#3B82F6', 'smartphone', 40), tt); col.appendChild(tip);
+  const how = AL('V', { gap: 10, p: 16, r: 20, w: 338, fill: '#FFFFFF', fo: 0.05, stroke: '#FFFFFF', so: 0.08, name: 'How to use' });
+  how.appendChild(await T('How to use', 'Caption Medium', '#93C5FD'));
+  for (const [ic, t] of [['grid', 'Tap an app icon to open it'], ['home', 'Drag up on the bottom bar to go Home'], ['sliders', 'Drag down from the top-right for Control Center'], ['bell', 'Drag down from the top-left for notifications']]) { const r = AL('H', { gap: 10, align: 'CENTER' }); add(r, icon(ic, 16, '#FFFFFF'), await T(t, 'Caption', '#FFFFFF', { op: 0.85 })); how.appendChild(r); }
+  col.appendChild(how);
+  at(f, col, 0, 120);
+  const start = AL('H', { w: 338, h: 60, r: 22, align: 'CENTER', justify: 'CENTER', fill: LG(['#1D4ED8', '#2563EB', '#60A5FA'], 'h'), stroke: '#FFFFFF', so: 0.25, name: 'Start Button' });
+  liquid(start, { light: 0.8, depth: 14 }, [SH(0, 40, 0.7, '#2563EB')]);
+  start.appendChild(await T('Start', 'Heading 3', '#FFFFFF')); at(f, start, 26, 844 - 104);
+  link(start, 'Boot', { tr: TR.dissolve });
+  at(f, await T('FigmaOS 1.0 · made by Alex', 'Small', '#FFFFFF', { op: 0.4, w: 390, align: 'CENTER' }), 0, 844 - 30);
+  return f;
+}
+
 async function buildBoot() {
   const f = F('Boot', 390, 844, { fill: '#000000' }); reg(f);
   const glow = CIRC(320, '#3B82F6', { fo: 0.35, name: 'Glow' }); glow.effects = [LB(90)]; at(f, glow, 35, 240);
@@ -1087,7 +1120,7 @@ async function getBtn(label = 'GET') { const b = AL('H', { p: [6, 16], r: 999, f
 
 function glass(o = {}) {
   const g = AL(o.dir || 'V', Object.assign({ gap: 8, p: 16, r: o.r != null ? o.r : 24, fill: '#FFFFFF', fo: 0.12, stroke: '#FFFFFF', so: 0.16 }, o));
-  g.effects = [BB(30)]; return g;
+  liquid(g, { depth: o.depth || 18 }); return g;
 }
 async function appTile(app, o = {}) {
   const t = AL('V', { gap: 6, w: o.w || 80, align: 'CENTER', name: 'App/' + app });
@@ -1135,7 +1168,7 @@ async function tabBar(f, tabs, active) {
 }
 async function bigButton(ic, o = {}) {
   const b = AL('H', { w: o.size || 50, h: o.size || 50, r: 999, align: 'CENTER', justify: 'CENTER', fill: o.fill || '#FFFFFF', fo: o.fo != null ? o.fo : 0.16, name: o.name || 'Round Button/' + ic });
-  if (o.blur !== false) b.effects = [BB(20)]; b.appendChild(icon(ic, (o.size || 50) * 0.42, o.col || '#FFFFFF')); return b;
+  if (o.blur !== false) liquid(b, { depth: 12, frost: 4 }); b.appendChild(icon(ic, (o.size || 50) * 0.42, o.col || '#FFFFFF')); return b;
 }
 
 // ---------- Lock screen ----------
@@ -1236,14 +1269,14 @@ async function buildFolder() {
 // ---------- Control Center ----------
 async function ccSquare(ic, label, on, o = {}) {
   const t = AL('V', { gap: 6, p: 12, w: o.w || 80, h: o.h || 80, r: 22, justify: 'SPACE_BETWEEN', fill: on ? (o.onCol || '#FFFFFF') : '#FFFFFF', fo: on ? (o.onCol ? 1 : 0.92) : 0.14, name: 'CC/' + label });
-  t.effects = [BB(30)];
+  liquid(t, { depth: 14 });
   t.appendChild(icon(ic, 22, on ? (o.onCol ? '#FFFFFF' : '#0E1016') : '#FFFFFF'));
   t.appendChild(await T(label, 'Small', on ? (o.onCol ? '#FFFFFF' : '#0E1016') : '#FFFFFF', { size: 10.5 }));
   if (o.to) link(t, o.to, { tr: TR.smart });
   return t;
 }
 async function vSlider(ic, pct, label) {
-  const f = F('CC Slider/' + label, 80, 172, { r: 24, fill: '#FFFFFF', fo: 0.14 }); f.effects = [BB(30)];
+  const f = F('CC Slider/' + label, 80, 172, { r: 24, fill: '#FFFFFF', fo: 0.14 }); liquid(f, { depth: 16 });
   const fill = RECT(80, 172 * pct, '#FFFFFF', { fo: 0.95, name: 'Level' }); f.appendChild(fill); fill.y = 172 * (1 - pct);
   const i = icon(ic, 24, '#0E1016'); f.appendChild(i); i.x = 28; i.y = 172 - 40;
   return f;
@@ -2127,7 +2160,7 @@ async function buildDocsPage3() {
   const sF = figma.createSection(); sF.name = '13 — Prototypes'; page.appendChild(sF);
   const flows = AL('V', { gap: 40, name: 'Flow Map' });
   const fl = [
-    ['Flow 1 — First boot', ['Boot', 'Welcome', 'Appearance', 'Accent', 'Wallpaper', 'Profile', 'Finish', 'Lock Screen']],
+    ['Flow 1 — First boot', ['Start', 'Boot', 'Welcome', 'Appearance', 'Accent', 'Wallpaper', 'Profile', 'Finish', 'Lock Screen']],
     ['Flow 2 — Phone', ['Lock Screen', 'Home', 'App (e.g. Notes)', 'Notes Editor', 'Control Center', 'Notifications', 'App Switcher']],
     ['Flow 3 — Personalization', ['Settings', 'Appearance', 'Light', 'Appearance (Light)', 'Home — Light']],
     ['Flow 4 — Everyday apps', ['Home', 'Messages', 'Chat', 'Contact', 'Back']],
@@ -2195,13 +2228,13 @@ async function main() {
   for (const n of PAGES[0].children.slice()) if (n.type === 'SECTION' && /^\d\d — /.test(n.name)) n.remove();
 
   const sCover = Section('00 — Cover', { cols: 1 });
-  const sOnb = Section('01 — Welcome & Onboarding', { cols: 7 });
+  const sOnb = Section('01 — Welcome & Onboarding', { cols: 8 });
   const sHome = Section('06 — Phone Home Screen', { cols: 8 });
   const sCC = Section('08 — Control Center & Notifications', { cols: 4 });
   const sApps = Section('07 — Phone Applications', { cols: 8 });
   const sSet = Section('09 — Settings & Personalization', { cols: 7 });
 
-  await step('Onboarding', async () => { sOnb.add(await buildBoot()); sOnb.add(await buildWelcome()); for (const f of await buildSetup()) sOnb.add(f); });
+  await step('Onboarding', async () => { sOnb.add(await buildStart()); sOnb.add(await buildBoot()); sOnb.add(await buildWelcome()); for (const f of await buildSetup()) sOnb.add(f); });
   await step('Lock & Home', async () => { sHome.add(await buildLock()); sHome.add(await buildLock(true)); sHome.add(await buildHome()); sHome.add(await buildFolder()); sHome.add(await buildSearch()); sHome.add(await buildHome('Phone/Home — Light', { th: 'light' })); });
   await step('Control Center', async () => { sCC.add(await buildControlCenter()); sCC.add(await buildNotifications()); });
   const apps = [
@@ -2224,7 +2257,7 @@ async function main() {
   let linkStats = { ok: 0, miss: 0 };
   await step('Prototype links', async () => { linkStats = await applyLinks(); });
   await step('Flow starting points', async () => {
-    const fp = [['1 · First boot', 'Boot'], ['2 · Phone', 'Phone/Lock'], ['3 · Personalization', 'Phone/Settings'], ['4 · Apps', 'Phone/Home']].filter(([, k]) => R[k]);
+    const fp = [['1 · Start', 'Start'], ['2 · Phone', 'Phone/Lock'], ['3 · Personalization', 'Phone/Settings'], ['4 · Apps', 'Phone/Home']].filter(([, k]) => R[k]);
     PAGES[0].flowStartingPoints = fp.map(([name, k]) => ({ nodeId: R[k].id, name }));
   });
 

@@ -23,7 +23,8 @@ const BATCHES = [
     await step('Animations · Flows · Responsive', buildDocsPage3);
     return done();`],
   ['onboarding', ['40-phone-system.js', '30-onboarding.js'], `
-    await rtInit(0); const sec = getSection('01 — Welcome & Onboarding', 7);
+    await rtInit(0); const sec = getSection('01 — Welcome & Onboarding', 8);
+    await step('Start', async () => { sec.add(await buildStart()); });
     await step('Boot', async () => { sec.add(await buildBoot()); });
     await step('Welcome', async () => { sec.add(await buildWelcome()); });
     await step('Setup', async () => { for (const f of await buildSetup()) sec.add(f); });
@@ -60,7 +61,7 @@ const BATCHES = [
     let stats = {};
     await step('Prototype links', async () => { stats = await applyPending(); });
     await step('Flow starting points', async () => {
-      const fp = [['1 · First boot', 'Boot'], ['2 · Phone', 'Phone/Lock'], ['3 · Personalization', 'Phone/Settings'], ['4 · Apps', 'Phone/Home']].filter(([, k]) => R[k]);
+      const fp = [['1 · Start', 'Start'], ['2 · Phone', 'Phone/Lock'], ['3 · Personalization', 'Phone/Settings'], ['4 · Apps', 'Phone/Home']].filter(([, k]) => R[k]);
       PAGES[0].flowStartingPoints = fp.map(([name, k]) => ({ nodeId: R[k].id, name }));
     });
     return done(stats);`],

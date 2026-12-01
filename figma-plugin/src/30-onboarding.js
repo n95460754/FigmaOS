@@ -46,6 +46,32 @@ function miniPhone(style = 'Aurora', h = 180) {
   return g;
 }
 
+// Start screen: what people see first when they open the shared prototype link.
+async function buildStart() {
+  const f = F('Start', 390, 844, { fill: LG(['#05070F', '#0A1A3F'], 'v') }); reg(f);
+  const g1 = CIRC(420, '#2563EB', { fo: 0.55, name: 'Glow' }); g1.effects = [LB(120)]; at(f, g1, -15, 640);
+  const g2 = CIRC(260, '#8B5CF6', { fo: 0.35, name: 'Glow 2' }); g2.effects = [LB(100)]; at(f, g2, 200, -60);
+  const restart = AL('H', { w: 40, h: 40, r: 999, align: 'CENTER', justify: 'CENTER', stroke: '#FFFFFF', so: 0.25, name: 'Restart' }); restart.appendChild(icon('refresh', 18, '#FFFFFF')); at(f, restart, 22, 58); link(restart, 'Start', { tr: TR.dissolve });
+  const col = AL('V', { gap: 14, w: 390, p: [0, 26], align: 'CENTER', name: 'Intro' });
+  const lg = COMPS['FigmaOS Logo'].createInstance(); lg.rescale(2.6); col.appendChild(lg);
+  col.appendChild(await T('FigmaOS', 'Display', '#FFFFFF', { size: 46, ls: -3 }));
+  col.appendChild(await T('A next-generation phone OS, built entirely in Figma.', 'Body', '#FFFFFF', { op: 0.72, align: 'CENTER', w: 300 }));
+  const tip = AL('H', { gap: 12, p: 14, r: 20, w: 338, align: 'CENTER', fill: '#FFFFFF', fo: 0.08, stroke: '#FFFFFF', so: 0.14, name: 'Open in Figma' }); liquid(tip);
+  const tt = AL('V', { gap: 2 }); add(tt, await T('Best in the Figma app', 'Body Strong', '#FFFFFF'), await T('Open this link in Figma on your phone for full-screen gestures.', 'Caption', '#FFFFFF', { op: 0.7, w: 250 }));
+  add(tip, tile('#3B82F6', 'smartphone', 40), tt); col.appendChild(tip);
+  const how = AL('V', { gap: 10, p: 16, r: 20, w: 338, fill: '#FFFFFF', fo: 0.05, stroke: '#FFFFFF', so: 0.08, name: 'How to use' });
+  how.appendChild(await T('How to use', 'Caption Medium', '#93C5FD'));
+  for (const [ic, t] of [['grid', 'Tap an app icon to open it'], ['home', 'Drag up on the bottom bar to go Home'], ['sliders', 'Drag down from the top-right for Control Center'], ['bell', 'Drag down from the top-left for notifications']]) { const r = AL('H', { gap: 10, align: 'CENTER' }); add(r, icon(ic, 16, '#FFFFFF'), await T(t, 'Caption', '#FFFFFF', { op: 0.85 })); how.appendChild(r); }
+  col.appendChild(how);
+  at(f, col, 0, 120);
+  const start = AL('H', { w: 338, h: 60, r: 22, align: 'CENTER', justify: 'CENTER', fill: LG(['#1D4ED8', '#2563EB', '#60A5FA'], 'h'), stroke: '#FFFFFF', so: 0.25, name: 'Start Button' });
+  liquid(start, { light: 0.8, depth: 14 }, [SH(0, 40, 0.7, '#2563EB')]);
+  start.appendChild(await T('Start', 'Heading 3', '#FFFFFF')); at(f, start, 26, 844 - 104);
+  link(start, 'Boot', { tr: TR.dissolve });
+  at(f, await T('FigmaOS 1.0 · made by Alex', 'Small', '#FFFFFF', { op: 0.4, w: 390, align: 'CENTER' }), 0, 844 - 30);
+  return f;
+}
+
 async function buildBoot() {
   const f = F('Boot', 390, 844, { fill: '#000000' }); reg(f);
   const glow = CIRC(320, '#3B82F6', { fo: 0.35, name: 'Glow' }); glow.effects = [LB(90)]; at(f, glow, 35, 240);
